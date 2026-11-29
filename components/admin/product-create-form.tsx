@@ -198,9 +198,27 @@ export function ProductCreateForm({
   const [bulkMessage, setBulkMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const bulkPriceAtFocus = React.useRef(bulkBasePrice);
+  const bulkStockAtFocus = React.useRef(bulkBaseStock);
+  const bulkCompareAtFocus = React.useRef(bulkCompareAt);
 
   function updateVariant(idx: number, patch: Partial<VariantDraft>) {
     setVariants((prev) => prev.map((v, i) => (i === idx ? { ...v, ...patch } : v)));
+  }
+
+  /** Push a bulk default onto every row already in the table (sale updates, restocks, etc.). */
+  function applyBulkFieldToExistingVariants(field: "price" | "compareAt" | "stock", value: string) {
+    if (variants.length === 0) return;
+    const hasRealRows = variants.some((v) => !isBlankVariant(v)) || variants.length > 1;
+    if (!hasRealRows) return;
+    setVariants((prev) => prev.map((v) => ({ ...v, [field]: value })));
+    const label =
+      field === "price" ? "price" : field === "compareAt" ? "compare-at" : "stock";
+    setBulkMessage(
+      value.trim() === ""
+        ? `Cleared ${label} on ${variants.length} existing variant${variants.length === 1 ? "" : "s"}.`
+        : `Applied ${label} (${value.trim()}) to ${variants.length} existing variant${variants.length === 1 ? "" : "s"}. You can still edit any row individually.`
+    );
   }
 
   function addVariant() {
@@ -534,11 +552,9 @@ export function ProductCreateForm({
             <div>
               <h3 className="text-sm font-semibold text-black">Bulk variant generator (optional)</h3>
               <p className="text-xs text-muted-foreground">
-                Create many size/colour rows at once. Your existing manual rows stay unchanged.{" "}
-                <span className="font-medium text-foreground">
-                  Entries here are not saved into the table until you click Generate variants
-                </span>{" "}
-                (or until you create the product — we then apply them if the table is still empty).
+                Create many size/colour rows at once. Colours/sizes need{" "}
+                <span className="font-medium text-foreground">Generate variants</span>. Default
+                price, stock, and compare-at also apply to <span className="font-medium text-foreground">all existing variants</span> when you change them (individual rows stay editable).
               </p>
             </div>
             <Button type="button" size="sm" variant="outline" disabled={busy} onClick={generateBulkVariants}>
@@ -600,6 +616,14 @@ export function ProductCreateForm({
                 placeholder="Optional"
                 value={bulkBasePrice}
                 onChange={(e) => setBulkBasePrice(e.target.value)}
+                onFocus={() => {
+                  bulkPriceAtFocus.current = bulkBasePrice;
+                }}
+                onBlur={() => {
+                  if (bulkBasePrice !== bulkPriceAtFocus.current) {
+                    applyBulkFieldToExistingVariants("price", bulkBasePrice);
+                  }
+                }}
                 disabled={busy}
               />
             </div>
@@ -612,6 +636,14 @@ export function ProductCreateForm({
                 step="1"
                 value={bulkBaseStock}
                 onChange={(e) => setBulkBaseStock(e.target.value)}
+                onFocus={() => {
+                  bulkStockAtFocus.current = bulkBaseStock;
+                }}
+                onBlur={() => {
+                  if (bulkBaseStock !== bulkStockAtFocus.current) {
+                    applyBulkFieldToExistingVariants("stock", bulkBaseStock);
+                  }
+                }}
                 disabled={busy}
               />
             </div>
@@ -625,6 +657,14 @@ export function ProductCreateForm({
                 placeholder="Optional"
                 value={bulkCompareAt}
                 onChange={(e) => setBulkCompareAt(e.target.value)}
+                onFocus={() => {
+                  bulkCompareAtFocus.current = bulkCompareAt;
+                }}
+                onBlur={() => {
+                  if (bulkCompareAt !== bulkCompareAtFocus.current) {
+                    applyBulkFieldToExistingVariants("compareAt", bulkCompareAt);
+                  }
+                }}
                 disabled={busy}
               />
             </div>
