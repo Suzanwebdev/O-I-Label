@@ -33,6 +33,7 @@ export function AdminProductsTable({ products }: { products: AdminProductRow[] }
   const [colorFilter, setColorFilter] = React.useState("all");
   const [sizeFilter, setSizeFilter] = React.useState("all");
   const [page, setPage] = React.useState(1);
+  const [pageInput, setPageInput] = React.useState("1");
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const [occasionDrafts, setOccasionDrafts] = React.useState<Record<string, OccasionTag[]>>({});
   const [savingId, setSavingId] = React.useState<string | null>(null);
@@ -121,6 +122,21 @@ export function AdminProductsTable({ products }: { products: AdminProductRow[] }
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  React.useEffect(() => {
+    setPageInput(String(safePage));
+  }, [safePage]);
+
+  function goToPage(raw: string) {
+    const parsed = Number.parseInt(raw.trim(), 10);
+    if (!Number.isFinite(parsed)) {
+      setPageInput(String(safePage));
+      return;
+    }
+    const next = Math.min(totalPages, Math.max(1, parsed));
+    setPage(next);
+    setPageInput(String(next));
+  }
 
   React.useEffect(() => {
     setPage(1);
@@ -441,13 +457,39 @@ export function AdminProductsTable({ products }: { products: AdminProductRow[] }
         </Table>
       </div>
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>
           Previous
         </Button>
         <p className="text-xs text-muted-foreground">
           Page {safePage} / {totalPages}
         </p>
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="admin-products-page" className="sr-only">
+            Go to page
+          </Label>
+          <Input
+            id="admin-products-page"
+            type="number"
+            min={1}
+            max={totalPages}
+            inputMode="numeric"
+            className="h-8 w-16 text-center text-xs"
+            value={pageInput}
+            onChange={(e) => setPageInput(e.target.value)}
+            onBlur={() => goToPage(pageInput)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                goToPage(pageInput);
+              }
+            }}
+            aria-label={`Go to page (1–${totalPages})`}
+          />
+          <Button type="button" variant="outline" size="sm" onClick={() => goToPage(pageInput)}>
+            Go
+          </Button>
+        </div>
         <Button
           type="button"
           variant="outline"
