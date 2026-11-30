@@ -24,6 +24,7 @@ export type StoreSettingsRow = {
   cart_enabled: boolean;
   checkout_enabled: boolean;
   browsing_enabled: boolean;
+  waitlist_enabled: boolean;
   countdown_enabled: boolean;
   presale_cta_label: string;
   presale_hero_image_url: string | null;
@@ -93,6 +94,8 @@ export type EffectiveStoreControl = {
   browsingAllowed: boolean;
   cartAllowed: boolean;
   checkoutAllowed: boolean;
+  /** Storefront Join waitlist CTA (product cards / PDP). Closed pages ignore this. */
+  waitlistAllowed: boolean;
   countdownEnabled: boolean;
   countdownTarget: string | null;
   maintenanceMessage: string;

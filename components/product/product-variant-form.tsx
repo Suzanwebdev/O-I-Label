@@ -255,22 +255,7 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
           </div>
         </div>
 
-        {!control.cartAllowed ? (
-          <PurchaseActions
-            productSlug={product.slug}
-            cartPayload={{
-              variantId: variant.id,
-              productId: product.id,
-              productSlug: product.slug,
-              name: product.name,
-              image: product.images[0] ?? "/file.svg",
-              size: variant.size,
-              color: variant.color,
-              quantity: safeQty,
-              unitPriceGhs: variant.price_ghs,
-            }}
-          />
-        ) : (
+        {control.checkoutAllowed ? (
           <>
             <Button
               type="button"
@@ -285,19 +270,32 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
               <ShoppingBag className="h-4 w-4 shrink-0" />
               Add to cart
             </Button>
-            {control.checkoutAllowed ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="w-full rounded-[var(--radius-lg)] border-black/25 bg-white font-medium transition-colors hover:bg-muted"
-                disabled={oos}
-                onClick={() => buyNow(safeQty)}
-              >
-                Buy now
-              </Button>
-            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full rounded-[var(--radius-lg)] border-black/25 bg-white font-medium transition-colors hover:bg-muted"
+              disabled={oos}
+              onClick={() => buyNow(safeQty)}
+            >
+              Buy now
+            </Button>
           </>
+        ) : (
+          <PurchaseActions
+            productSlug={product.slug}
+            cartPayload={{
+              variantId: variant.id,
+              productId: product.id,
+              productSlug: product.slug,
+              name: product.name,
+              image: product.images[0] ?? "/file.svg",
+              size: variant.size,
+              color: variant.color,
+              quantity: safeQty,
+              unitPriceGhs: variant.price_ghs,
+            }}
+          />
         )}
 
         {showRestockNotify ? (

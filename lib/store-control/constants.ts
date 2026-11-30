@@ -136,17 +136,44 @@ export function recommendedFlagsForStatus(status: StoreStatus): {
   browsing_enabled: boolean;
   cart_enabled: boolean;
   checkout_enabled: boolean;
+  waitlist_enabled: boolean;
 } {
   switch (status) {
     case "live":
-      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
+      return {
+        browsing_enabled: true,
+        cart_enabled: true,
+        checkout_enabled: true,
+        waitlist_enabled: false,
+      };
     case "presale":
+      return {
+        browsing_enabled: true,
+        cart_enabled: false,
+        checkout_enabled: false,
+        waitlist_enabled: true,
+      };
     case "soft_close":
-      return { browsing_enabled: true, cart_enabled: false, checkout_enabled: false };
+      return {
+        browsing_enabled: true,
+        cart_enabled: false,
+        checkout_enabled: false,
+        waitlist_enabled: false,
+      };
     case "private_access":
-      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
+      return {
+        browsing_enabled: true,
+        cart_enabled: true,
+        checkout_enabled: true,
+        waitlist_enabled: false,
+      };
     default:
-      return { browsing_enabled: false, cart_enabled: false, checkout_enabled: false };
+      return {
+        browsing_enabled: false,
+        cart_enabled: false,
+        checkout_enabled: false,
+        waitlist_enabled: false,
+      };
   }
 }
 

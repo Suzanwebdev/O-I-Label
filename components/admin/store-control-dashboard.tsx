@@ -471,6 +471,11 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
                     ["browsing_enabled", "Browsing enabled", "Shop, products, homepage"],
                     ["cart_enabled", "Cart enabled", "Add to cart & shopping bag"],
                     ["checkout_enabled", "Checkout enabled", "Checkout & payment APIs"],
+                    [
+                      "waitlist_enabled",
+                      "Join waitlist enabled",
+                      "Product-card waitlist when browsing is on",
+                    ],
                     ["countdown_enabled", "Countdown enabled", "Launch / reopen timers"],
                     ["show_waitlist_count", "Show waitlist count", "Social proof on presale pages"],
                     ["maintenance_use_503", "Maintenance HTTP 503", "SEO-safe closure signal"],

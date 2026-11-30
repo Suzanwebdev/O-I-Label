@@ -68,6 +68,8 @@ export function resolveEffectiveStoreControl(
   });
   const cartAllowed = coupled.cart_enabled;
   const checkoutAllowed = coupled.checkout_enabled;
+  // Storefront waitlist CTA only when browsing is on; closed pages keep their own forms.
+  const waitlistAllowed = browsingAllowed && settings.waitlist_enabled;
   // Soft close: empty messaging means no storefront notice (purchase block still applies).
   // Other statuses keep a status default so closed pages always have a headline.
   const trimmedMessage = settings.maintenance_message?.trim() || "";
@@ -93,6 +95,7 @@ export function resolveEffectiveStoreControl(
     browsingAllowed,
     cartAllowed,
     checkoutAllowed,
+    waitlistAllowed,
     countdownEnabled: settings.countdown_enabled,
     countdownTarget: pickCountdownTarget(settings),
     maintenanceMessage,
@@ -129,20 +132,47 @@ export type SchedulePatch = Partial<
     | "browsing_enabled"
     | "cart_enabled"
     | "checkout_enabled"
+    | "waitlist_enabled"
   >
 >;
 
 function recommendedFlagsPatch(status: StoreStatus) {
   switch (status) {
     case "live":
-      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
+      return {
+        browsing_enabled: true,
+        cart_enabled: true,
+        checkout_enabled: true,
+        waitlist_enabled: false,
+      };
     case "presale":
+      return {
+        browsing_enabled: true,
+        cart_enabled: false,
+        checkout_enabled: false,
+        waitlist_enabled: true,
+      };
     case "soft_close":
-      return { browsing_enabled: true, cart_enabled: false, checkout_enabled: false };
+      return {
+        browsing_enabled: true,
+        cart_enabled: false,
+        checkout_enabled: false,
+        waitlist_enabled: false,
+      };
     case "private_access":
-      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
+      return {
+        browsing_enabled: true,
+        cart_enabled: true,
+        checkout_enabled: true,
+        waitlist_enabled: false,
+      };
     default:
-      return { browsing_enabled: false, cart_enabled: false, checkout_enabled: false };
+      return {
+        browsing_enabled: false,
+        cart_enabled: false,
+        checkout_enabled: false,
+        waitlist_enabled: false,
+      };
   }
 }
 

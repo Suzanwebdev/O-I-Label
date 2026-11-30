@@ -12,7 +12,9 @@ import type { StoreBannerRow, StoreSettingsRow } from "../lib/store-control/type
 const EXPECTED_COLUMNS = [
   "store_status",
   "browsing_enabled",
+  "cart_enabled",
   "checkout_enabled",
+  "waitlist_enabled",
   "maintenance_message",
   "private_access_ips",
   "maintenance_use_503",
@@ -36,6 +38,7 @@ function fullRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRow {
     cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
+    waitlist_enabled: false,
     countdown_enabled: true,
     presale_cta_label: "Join waitlist",
     presale_hero_image_url: null,
@@ -56,6 +59,9 @@ function fullRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRow {
     ...overrides,
   };
   if (overrides.cart_enabled === undefined) row.cart_enabled = row.checkout_enabled;
+  if (overrides.waitlist_enabled === undefined) {
+    row.waitlist_enabled = row.browsing_enabled && !row.cart_enabled && !row.checkout_enabled;
+  }
   return row;
 }
 
@@ -161,13 +167,13 @@ function settingsRequests(): URL[] {
 }
 
 describe("middleware store-control query", () => {
-  it("selects exactly the ten approved columns and never the password hash", async () => {
+  it("selects exactly the approved columns and never the password hash", async () => {
     await edge.getStoreControlEdgeCached();
     const [settingsReq] = settingsRequests();
     assert.ok(settingsReq, "store_settings was queried");
     const selected = (settingsReq.searchParams.get("select") ?? "").split(",").map((c) => c.trim());
     assert.deepEqual([...selected].sort(), [...EXPECTED_COLUMNS].sort());
-    assert.equal(selected.length, 10);
+    assert.equal(selected.length, EXPECTED_COLUMNS.length);
     assert.ok(!selected.includes("private_access_password_hash"));
     assert.ok(!selected.includes("*"));
     assert.equal(settingsReq.searchParams.get("id"), "eq.1");
@@ -225,6 +231,7 @@ describe("decision values match the previous full-row + banners pipeline", () =>
         "browsingAllowed",
         "cartAllowed",
         "checkoutAllowed",
+        "waitlistAllowed",
         "maintenanceMessage",
         "closedPageSlug",
         "requiresPrivateAccess",

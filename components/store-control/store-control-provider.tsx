@@ -25,6 +25,7 @@ export function useStoreControl(): EffectiveStoreControl {
       browsingAllowed: true,
       cartAllowed: true,
       checkoutAllowed: true,
+      waitlistAllowed: false,
       countdownEnabled: false,
       countdownTarget: null,
       maintenanceMessage: "",

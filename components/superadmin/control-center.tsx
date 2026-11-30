@@ -107,6 +107,7 @@ export function ControlCenter({ initialSettings, initialStoreControl }: Props) {
           browsingAllowed: !updates.maintenance_mode,
           cartAllowed: !updates.maintenance_mode,
           checkoutAllowed: !updates.maintenance_mode,
+          waitlistAllowed: false,
           isLive: !updates.maintenance_mode,
         }));
       }

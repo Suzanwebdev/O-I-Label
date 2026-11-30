@@ -32,6 +32,7 @@ function baseRow(overrides: Row = {}): Row {
     cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
+    waitlist_enabled: false,
     countdown_enabled: false,
     presale_cta_label: "Join waitlist",
     presale_hero_image_url: null,
@@ -52,6 +53,9 @@ function baseRow(overrides: Row = {}): Row {
     ...overrides,
   };
   if (overrides.cart_enabled === undefined) row.cart_enabled = row.checkout_enabled;
+  if (overrides.waitlist_enabled === undefined) {
+    row.waitlist_enabled = Boolean(row.browsing_enabled) && !row.cart_enabled && !row.checkout_enabled;
+  }
   return row;
 }
 

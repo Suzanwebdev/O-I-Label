@@ -20,7 +20,7 @@ import {
 import { getWaitlistCount } from "@/lib/store-control/waitlist";
 
 const SETTINGS_SELECT =
-  "id, store_status, maintenance_message, supporting_message, reopening_date, presale_date, launch_date, banner_text, banner_enabled, cart_enabled, checkout_enabled, browsing_enabled, countdown_enabled, presale_cta_label, presale_hero_image_url, maintenance_hero_image_url, launch_hero_image_url, instagram_url, whatsapp_url, private_access_password_hash, private_access_ips, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, scheduled_timezone, revert_status, show_waitlist_count, maintenance_use_503, updated_at";
+  "id, store_status, maintenance_message, supporting_message, reopening_date, presale_date, launch_date, banner_text, banner_enabled, cart_enabled, checkout_enabled, browsing_enabled, waitlist_enabled, countdown_enabled, presale_cta_label, presale_hero_image_url, maintenance_hero_image_url, launch_hero_image_url, instagram_url, whatsapp_url, private_access_password_hash, private_access_ips, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, scheduled_timezone, revert_status, show_waitlist_count, maintenance_use_503, updated_at";
 
 export function mapSettingsRow(row: Record<string, unknown>): StoreSettingsRow {
   return {
@@ -37,6 +37,7 @@ export function mapSettingsRow(row: Record<string, unknown>): StoreSettingsRow {
       row.cart_enabled === undefined ? Boolean(row.checkout_enabled) : Boolean(row.cart_enabled),
     checkout_enabled: Boolean(row.checkout_enabled),
     browsing_enabled: Boolean(row.browsing_enabled),
+    waitlist_enabled: Boolean(row.waitlist_enabled),
     countdown_enabled: Boolean(row.countdown_enabled),
     presale_cta_label: String(row.presale_cta_label ?? "Join waitlist"),
     presale_hero_image_url: (row.presale_hero_image_url as string | null) ?? null,
@@ -157,6 +158,7 @@ function confirmsTransition(row: StoreSettingsRow, written: StoreSettingsRow, go
     row.browsing_enabled === written.browsing_enabled &&
     row.cart_enabled === written.cart_enabled &&
     row.checkout_enabled === written.checkout_enabled &&
+    row.waitlist_enabled === written.waitlist_enabled &&
     row.scheduled_status === written.scheduled_status &&
     sameInstant(row.scheduled_activate_at, written.scheduled_activate_at) &&
     sameInstant(row.scheduled_deactivate_at, written.scheduled_deactivate_at) &&
@@ -238,6 +240,7 @@ export async function persistScheduledIfDue(settings: StoreSettingsRow): Promise
       browsing_enabled: next.browsing_enabled,
       cart_enabled: next.cart_enabled,
       checkout_enabled: next.checkout_enabled,
+      waitlist_enabled: next.waitlist_enabled,
       scheduled_activate_at: next.scheduled_activate_at,
       scheduled_deactivate_at: next.scheduled_deactivate_at,
       scheduled_status: next.scheduled_status,
@@ -251,6 +254,7 @@ export async function persistScheduledIfDue(settings: StoreSettingsRow): Promise
     .eq("browsing_enabled", settings.browsing_enabled)
     .eq("cart_enabled", settings.cart_enabled)
     .eq("checkout_enabled", settings.checkout_enabled)
+    .eq("waitlist_enabled", settings.waitlist_enabled)
     .eq("revert_status", settings.revert_status);
   update =
     settings.scheduled_activate_at === null
@@ -386,6 +390,7 @@ export async function applySuperadminMaintenanceStatus(
       browsing_enabled: flags.browsing_enabled,
       cart_enabled: flags.cart_enabled,
       checkout_enabled: flags.checkout_enabled,
+      waitlist_enabled: flags.waitlist_enabled,
       updated_at: new Date().toISOString(),
     })
     .eq("id", 1);
@@ -464,6 +469,7 @@ function defaultSettings(): StoreSettingsRow {
     cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
+    waitlist_enabled: false,
     countdown_enabled: false,
     presale_cta_label: "Join waitlist",
     presale_hero_image_url: null,
@@ -530,6 +536,7 @@ export type StoreControlPatch = Partial<{
   cart_enabled: boolean;
   checkout_enabled: boolean;
   browsing_enabled: boolean;
+  waitlist_enabled: boolean;
   countdown_enabled: boolean;
   presale_cta_label: string;
   presale_hero_image_url: string | null;
@@ -618,6 +625,7 @@ export function parseStoreControlPatch(
     "cart_enabled",
     "checkout_enabled",
     "browsing_enabled",
+    "waitlist_enabled",
     "countdown_enabled",
     "show_waitlist_count",
     "maintenance_use_503",
@@ -746,6 +754,7 @@ export async function patchStoreSettings(
     update.checkout_enabled = coupled.checkout_enabled;
   }
   if (patch.browsing_enabled !== undefined) update.browsing_enabled = patch.browsing_enabled;
+  if (patch.waitlist_enabled !== undefined) update.waitlist_enabled = patch.waitlist_enabled;
   if (patch.countdown_enabled !== undefined) update.countdown_enabled = patch.countdown_enabled;
   if (patch.presale_cta_label !== undefined) update.presale_cta_label = patch.presale_cta_label.trim();
   if (patch.presale_hero_image_url !== undefined) update.presale_hero_image_url = patch.presale_hero_image_url;

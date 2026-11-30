@@ -15,7 +15,7 @@ const TTL_MS = 15_000;
  * Excludes secrets (private_access_password_hash) and display-only fields.
  */
 export const MIDDLEWARE_STORE_SETTINGS_COLUMNS =
-  "store_status, browsing_enabled, checkout_enabled, maintenance_message, private_access_ips, maintenance_use_503, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, revert_status";
+  "store_status, browsing_enabled, cart_enabled, checkout_enabled, waitlist_enabled, maintenance_message, private_access_ips, maintenance_use_503, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, revert_status";
 
 function edgeSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -39,6 +39,7 @@ function mapRow(row: Record<string, unknown>): StoreSettingsRow {
       row.cart_enabled === undefined ? Boolean(row.checkout_enabled) : Boolean(row.cart_enabled),
     checkout_enabled: Boolean(row.checkout_enabled),
     browsing_enabled: Boolean(row.browsing_enabled),
+    waitlist_enabled: Boolean(row.waitlist_enabled),
     countdown_enabled: Boolean(row.countdown_enabled),
     presale_cta_label: String(row.presale_cta_label ?? "Join waitlist"),
     presale_hero_image_url: (row.presale_hero_image_url as string | null) ?? null,
@@ -82,6 +83,7 @@ export async function getStoreControlEdgeCached(): Promise<{
       cart_enabled: true,
       checkout_enabled: true,
       browsing_enabled: true,
+      waitlist_enabled: false,
       countdown_enabled: false,
       presale_cta_label: "Join waitlist",
       presale_hero_image_url: null,
