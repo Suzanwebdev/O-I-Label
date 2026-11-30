@@ -255,7 +255,7 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
           </div>
         </div>
 
-        {control.checkoutAllowed ? (
+        {control.checkoutAllowed || (control.cartAllowed && !control.waitlistAllowed) ? (
           <>
             <Button
               type="button"
@@ -275,8 +275,16 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
               variant="outline"
               size="lg"
               className="w-full rounded-[var(--radius-lg)] border-black/25 bg-white font-medium transition-colors hover:bg-muted"
-              disabled={oos}
-              onClick={() => buyNow(safeQty)}
+              disabled={oos || !control.checkoutAllowed}
+              title={
+                control.checkoutAllowed
+                  ? undefined
+                  : "Checkout opens when purchasing is enabled"
+              }
+              onClick={() => {
+                if (!control.checkoutAllowed) return;
+                buyNow(safeQty);
+              }}
             >
               Buy now
             </Button>

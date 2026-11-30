@@ -138,15 +138,19 @@ export function PurchaseActions({
       flex ? "flex-1" : "w-full"
     );
 
+  const buyNowClass = (flex: boolean) =>
+    cn(
+      "h-10 min-h-10 border-black/20 text-[11px] font-medium sm:h-9 sm:min-h-9",
+      flex ? "flex-1" : "mt-2 w-full"
+    );
+
+  const pairWrapClass = rowLayout
+    ? `flex flex-col gap-2 pt-0.5 sm:flex-row ${className ?? ""}`
+    : className;
+
   if (control.checkoutAllowed) {
     return (
-      <div
-        className={
-          rowLayout
-            ? `flex flex-col gap-2 pt-0.5 sm:flex-row ${className ?? ""}`
-            : className
-        }
-      >
+      <div className={pairWrapClass}>
         <AddToCartControl
           productSlug={productSlug}
           className={cartBtnClass(rowLayout)}
@@ -154,16 +158,7 @@ export function PurchaseActions({
           onAdd={addToCart}
           onNavigate={onAfterAdd}
         />
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className={
-            rowLayout
-              ? "h-10 min-h-10 flex-1 border-black/20 text-[11px] font-medium sm:h-9 sm:min-h-9"
-              : "mt-2 h-10 min-h-10 w-full border-black/20 text-[11px] font-medium sm:h-9 sm:min-h-9"
-          }
-        >
+        <Button asChild variant="outline" size="sm" className={buyNowClass(rowLayout)}>
           <Link href={`/product/${productSlug}`}>Buy now</Link>
         </Button>
       </div>
@@ -174,13 +169,7 @@ export function PurchaseActions({
   if (control.browsingAllowed && (showCart || showWaitlist)) {
     if (showCart && showWaitlist) {
       return (
-        <div
-          className={
-            rowLayout
-              ? `flex flex-col gap-2 pt-0.5 sm:flex-row ${className ?? ""}`
-              : className
-          }
-        >
+        <div className={pairWrapClass}>
           <AddToCartControl
             productSlug={productSlug}
             className={cartBtnClass(rowLayout)}
@@ -204,15 +193,26 @@ export function PurchaseActions({
     }
 
     if (showCart) {
+      // Same layout as live: Buy now stays visible but disabled while checkout is off.
       return (
-        <div className={className}>
+        <div className={pairWrapClass}>
           <AddToCartControl
             productSlug={productSlug}
-            className={cartBtnClass(false)}
+            className={cartBtnClass(rowLayout)}
             requiresVariantChoice={requiresVariantChoice}
             onAdd={addToCart}
             onNavigate={onAfterAdd}
           />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled
+            className={buyNowClass(rowLayout)}
+            title="Checkout opens when purchasing is enabled"
+          >
+            Buy now
+          </Button>
         </div>
       );
     }
