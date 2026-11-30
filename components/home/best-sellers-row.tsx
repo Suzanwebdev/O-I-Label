@@ -80,6 +80,7 @@ export function BestSellersRow({ products }: { products: StorefrontListingProduc
                   <PurchaseActions
                     productSlug={product.slug}
                     layout="row"
+                    requiresVariantChoice={product.variants.length > 1}
                     cartPayload={{
                       variantId: v.id,
                       productId: product.id,

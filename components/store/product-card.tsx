@@ -81,6 +81,7 @@ export function ProductCard({
           <PurchaseActions
             productSlug={product.slug}
             className="mt-auto pt-1"
+            requiresVariantChoice={product.variants.length > 1}
             cartPayload={{
               variantId: v.id,
               productId: product.id,

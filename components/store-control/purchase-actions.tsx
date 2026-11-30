@@ -14,6 +14,7 @@ import {
 import { useCart } from "@/components/providers/cart-provider";
 import { useStoreControl } from "@/components/store-control/store-control-provider";
 import { VipWaitlistForm } from "@/components/store-control/vip-waitlist-form";
+import { cn } from "@/lib/utils";
 
 type CartPayload = Parameters<ReturnType<typeof useCart>["addItem"]>[0];
 
@@ -69,18 +70,53 @@ function WaitlistDialogButton({
   );
 }
 
+function AddToCartControl({
+  productSlug,
+  className,
+  requiresVariantChoice,
+  onAdd,
+  onNavigate,
+}: {
+  productSlug: string;
+  className: string;
+  requiresVariantChoice: boolean;
+  onAdd: () => void;
+  onNavigate?: () => void;
+}) {
+  if (requiresVariantChoice) {
+    return (
+      <Button asChild size="sm" className={className}>
+        <Link href={`/product/${productSlug}`} onClick={() => onNavigate?.()}>
+          <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+          Add to cart
+        </Link>
+      </Button>
+    );
+  }
+
+  return (
+    <Button type="button" size="sm" className={className} onClick={onAdd}>
+      <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+      Add to cart
+    </Button>
+  );
+}
+
 export function PurchaseActions({
   productSlug,
   cartPayload,
   className,
   layout = "stack",
   onAfterAdd,
+  /** When true (multiple variants), Add to cart opens the PDP for size/color choice. */
+  requiresVariantChoice = false,
 }: {
   productSlug: string;
   cartPayload: CartPayload;
   className?: string;
   layout?: "stack" | "row";
   onAfterAdd?: () => void;
+  requiresVariantChoice?: boolean;
 }) {
   const control = useStoreControl();
   const { addItem, openCart } = useCart();
@@ -96,6 +132,12 @@ export function PurchaseActions({
   const showCart = control.cartAllowed;
   const showWaitlist = control.waitlistAllowed;
 
+  const cartBtnClass = (flex: boolean) =>
+    cn(
+      "h-10 min-h-10 gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9",
+      flex ? "flex-1" : "w-full"
+    );
+
   if (control.checkoutAllowed) {
     return (
       <div
@@ -105,19 +147,13 @@ export function PurchaseActions({
             : className
         }
       >
-        <Button
-          type="button"
-          size="sm"
-          className={
-            rowLayout
-              ? "h-10 min-h-10 flex-1 gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
-              : "h-10 min-h-10 w-full gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
-          }
-          onClick={addToCart}
-        >
-          <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-          Add to cart
-        </Button>
+        <AddToCartControl
+          productSlug={productSlug}
+          className={cartBtnClass(rowLayout)}
+          requiresVariantChoice={requiresVariantChoice}
+          onAdd={addToCart}
+          onNavigate={onAfterAdd}
+        />
         <Button
           asChild
           variant="outline"
@@ -145,19 +181,13 @@ export function PurchaseActions({
               : className
           }
         >
-          <Button
-            type="button"
-            size="sm"
-            className={
-              rowLayout
-                ? "h-10 min-h-10 flex-1 gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
-                : "h-10 min-h-10 w-full gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
-            }
-            onClick={addToCart}
-          >
-            <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-            Add to cart
-          </Button>
+          <AddToCartControl
+            productSlug={productSlug}
+            className={cartBtnClass(rowLayout)}
+            requiresVariantChoice={requiresVariantChoice}
+            onAdd={addToCart}
+            onNavigate={onAfterAdd}
+          />
           <div className={rowLayout ? "flex flex-1" : "mt-2"}>
             <WaitlistDialogButton
               productSlug={productSlug}
@@ -176,15 +206,13 @@ export function PurchaseActions({
     if (showCart) {
       return (
         <div className={className}>
-          <Button
-            type="button"
-            size="sm"
-            className="h-10 min-h-10 w-full gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
-            onClick={addToCart}
-          >
-            <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-            Add to cart
-          </Button>
+          <AddToCartControl
+            productSlug={productSlug}
+            className={cartBtnClass(false)}
+            requiresVariantChoice={requiresVariantChoice}
+            onAdd={addToCart}
+            onNavigate={onAfterAdd}
+          />
         </div>
       );
     }

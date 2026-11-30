@@ -64,6 +64,7 @@ export function TrendingStrip({ products }: { products: StorefrontProduct[] }) {
                       <PurchaseActions
                         productSlug={p.slug}
                         layout="row"
+                        requiresVariantChoice={p.variants.length > 1}
                         cartPayload={{
                           variantId: v.id,
                           productId: p.id,
