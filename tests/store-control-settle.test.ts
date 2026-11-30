@@ -19,7 +19,7 @@ function pgTime(offsetMs: number): string {
 }
 
 function baseRow(overrides: Row = {}): Row {
-  return {
+  const row: Row = {
     id: 1,
     store_status: "live",
     maintenance_message: null,
@@ -29,6 +29,7 @@ function baseRow(overrides: Row = {}): Row {
     launch_date: null,
     banner_text: "Legacy strip",
     banner_enabled: true,
+    cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
     countdown_enabled: false,
@@ -50,6 +51,8 @@ function baseRow(overrides: Row = {}): Row {
     updated_at: UPDATED_AT,
     ...overrides,
   };
+  if (overrides.cart_enabled === undefined) row.cart_enabled = row.checkout_enabled;
+  return row;
 }
 
 function banner(id: string): Row {
@@ -581,7 +584,10 @@ describe("stale schedule forms", () => {
     assert.equal(dashboard.match(/expected_updated_at: settings\.updated_at/g)?.length, 1);
     const scheduleSave = dashboard.slice(dashboard.indexOf("scheduled_timezone: settings.scheduled_timezone"));
     assert.ok(scheduleSave.indexOf("expected_updated_at") < scheduleSave.indexOf("Save schedule"));
-    assert.match(dashboard, /await save\(\{ store_status: nextStatus, apply_recommended_flags: true \}\)/);
+    assert.match(
+      dashboard,
+      /await save\(\{\s*store_status: nextStatus,\s*apply_recommended_flags: true,/
+    );
   });
 
   it("dashboard save() reports success or failure explicitly", () => {
@@ -598,13 +604,15 @@ describe("stale schedule forms", () => {
     const start = dashboard.indexOf("async function confirmStatusChange(");
     const fn = dashboard.slice(start, dashboard.indexOf("async function loadWaitlist(", start));
     const confirmed = fn.indexOf("const confirmedStatus = settings.store_status;");
-    const optimistic = fn.indexOf("setSettings((s) => ({ ...s, store_status: nextStatus }));");
-    const saved = fn.indexOf("const saved = await save({ store_status: nextStatus, apply_recommended_flags: true });");
-    const revert = fn.indexOf("if (!saved) {\n      setSettings((s) => ({ ...s, store_status: confirmedStatus }));");
+    const optimistic = fn.indexOf("setSettings((s) => ({");
+    const saved = fn.indexOf("const saved = await save({");
+    const revert = fn.search(/if \(!saved\) \{\s*setSettings\(\(s\) => \(\{ \.\.\.s, store_status: confirmedStatus \}\)\);/);
     const goLive = fn.indexOf('} else if (nextStatus === "live") {');
     const bannerChange = fn.indexOf("banners: prev.banners.map((b) => ({ ...b, enabled: false })),");
     assert.ok(confirmed >= 0 && confirmed < optimistic && optimistic < saved, "last confirmed status captured first");
-    assert.ok(saved < revert, "failure restores the last confirmed status");
+    assert.ok(fn.includes("store_status: nextStatus"), "optimistic status update");
+    assert.ok(fn.includes("apply_recommended_flags: true"), "status save applies recommended flags");
+    assert.ok(saved >= 0 && revert >= 0 && saved < revert, "failure restores the last confirmed status");
     const legacyBanner = fn.indexOf("setSettings((s) => ({ ...s, banner_enabled: false }));");
     assert.ok(revert < goLive && goLive < bannerChange, "banners are only changed in the success branch");
     assert.ok(goLive < legacyBanner, "legacy banner flag is only changed in the success branch");

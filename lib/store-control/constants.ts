@@ -113,20 +113,40 @@ export const STORE_STATUS_VISUAL: Record<StoreStatus, StoreStatusVisual> = {
   },
 };
 
+/**
+ * Keep cart/checkout consistent:
+ * - checkout on ⇒ cart on
+ * - cart off ⇒ checkout off
+ * Cart-on / checkout-off remains valid (browse + bag, no payment).
+ */
+export function coupleCartCheckoutFlags(input: {
+  cart_enabled: boolean;
+  checkout_enabled: boolean;
+}): { cart_enabled: boolean; checkout_enabled: boolean } {
+  if (input.checkout_enabled) {
+    return { cart_enabled: true, checkout_enabled: true };
+  }
+  if (!input.cart_enabled) {
+    return { cart_enabled: false, checkout_enabled: false };
+  }
+  return { cart_enabled: true, checkout_enabled: false };
+}
+
 export function recommendedFlagsForStatus(status: StoreStatus): {
   browsing_enabled: boolean;
+  cart_enabled: boolean;
   checkout_enabled: boolean;
 } {
   switch (status) {
     case "live":
-      return { browsing_enabled: true, checkout_enabled: true };
+      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
     case "presale":
     case "soft_close":
-      return { browsing_enabled: true, checkout_enabled: false };
+      return { browsing_enabled: true, cart_enabled: false, checkout_enabled: false };
     case "private_access":
-      return { browsing_enabled: true, checkout_enabled: true };
+      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
     default:
-      return { browsing_enabled: false, checkout_enabled: false };
+      return { browsing_enabled: false, cart_enabled: false, checkout_enabled: false };
   }
 }
 

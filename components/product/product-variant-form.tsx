@@ -255,7 +255,7 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
           </div>
         </div>
 
-        {!control.checkoutAllowed ? (
+        {!control.cartAllowed ? (
           <PurchaseActions
             productSlug={product.slug}
             cartPayload={{
@@ -285,16 +285,18 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
               <ShoppingBag className="h-4 w-4 shrink-0" />
               Add to cart
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="w-full rounded-[var(--radius-lg)] border-black/25 bg-white font-medium transition-colors hover:bg-muted"
-              disabled={oos}
-              onClick={() => buyNow(safeQty)}
-            >
-              Buy now
-            </Button>
+            {control.checkoutAllowed ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-full rounded-[var(--radius-lg)] border-black/25 bg-white font-medium transition-colors hover:bg-muted"
+                disabled={oos}
+                onClick={() => buyNow(safeQty)}
+              >
+                Buy now
+              </Button>
+            ) : null}
           </>
         )}
 

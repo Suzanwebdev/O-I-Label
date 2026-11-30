@@ -34,6 +34,12 @@ export function PurchaseActions({
   const { addItem, openCart } = useCart();
   const [waitlistOpen, setWaitlistOpen] = React.useState(false);
 
+  const addToCart = () => {
+    addItem(cartPayload);
+    openCart();
+    onAfterAdd?.();
+  };
+
   if (control.checkoutAllowed) {
     const rowLayout = layout === "row";
     return (
@@ -52,11 +58,7 @@ export function PurchaseActions({
               ? "h-10 min-h-10 flex-1 gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
               : "h-10 min-h-10 w-full gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
           }
-          onClick={() => {
-            addItem(cartPayload);
-            openCart();
-            onAfterAdd?.();
-          }}
+          onClick={addToCart}
         >
           <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
           Add to cart
@@ -77,6 +79,22 @@ export function PurchaseActions({
     );
   }
 
+  if (control.cartAllowed) {
+    return (
+      <div className={className}>
+        <Button
+          type="button"
+          size="sm"
+          className="h-10 min-h-10 w-full gap-2 bg-black text-[11px] font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)] hover:bg-black/90 sm:h-9 sm:min-h-9"
+          onClick={addToCart}
+        >
+          <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+          Add to cart
+        </Button>
+      </div>
+    );
+  }
+
   if (control.softCloseMode) {
     const message = control.maintenanceMessage.trim();
     if (!message) return null;
@@ -87,7 +105,7 @@ export function PurchaseActions({
     );
   }
 
-  // Browse-on / checkout-off (visible storefront). Closed pages keep their own inline waitlist.
+  // Browse-on / cart-off (visible storefront). Closed pages keep their own inline waitlist.
   if (!control.browsingAllowed) return null;
 
   const waitlistLabel = control.presaleCtaLabel?.trim() || "Join waitlist";

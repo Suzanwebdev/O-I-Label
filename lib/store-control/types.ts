@@ -21,6 +21,7 @@ export type StoreSettingsRow = {
   launch_date: string | null;
   banner_text: string | null;
   banner_enabled: boolean;
+  cart_enabled: boolean;
   checkout_enabled: boolean;
   browsing_enabled: boolean;
   countdown_enabled: boolean;
@@ -90,6 +91,7 @@ export type StoreControlAnalytics = {
 export type EffectiveStoreControl = {
   storeStatus: StoreStatus;
   browsingAllowed: boolean;
+  cartAllowed: boolean;
   checkoutAllowed: boolean;
   countdownEnabled: boolean;
   countdownTarget: string | null;

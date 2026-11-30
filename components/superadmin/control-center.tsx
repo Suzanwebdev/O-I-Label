@@ -105,6 +105,7 @@ export function ControlCenter({ initialSettings, initialStoreControl }: Props) {
           ...prev,
           storeStatus: updates.maintenance_mode ? "maintenance" : "live",
           browsingAllowed: !updates.maintenance_mode,
+          cartAllowed: !updates.maintenance_mode,
           checkoutAllowed: !updates.maintenance_mode,
           isLive: !updates.maintenance_mode,
         }));
@@ -156,7 +157,8 @@ export function ControlCenter({ initialSettings, initialStoreControl }: Props) {
               )}
             </p>
             <p className="text-xs text-white/55">
-              Browsing {storeControl.browsingAllowed ? "on" : "off"} · Checkout{" "}
+              Browsing {storeControl.browsingAllowed ? "on" : "off"} · Cart{" "}
+              {storeControl.cartAllowed ? "on" : "off"} · Checkout{" "}
               {storeControl.checkoutAllowed ? "on" : "off"}
             </p>
             <Link

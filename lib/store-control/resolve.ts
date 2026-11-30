@@ -1,5 +1,6 @@
 import {
   closedPageSlugForStatus,
+  coupleCartCheckoutFlags,
   defaultMessageForStatus,
 } from "@/lib/store-control/constants";
 import type {
@@ -61,7 +62,12 @@ export function resolveEffectiveStoreControl(
 ): EffectiveStoreControl {
   const storeStatus = settings.store_status;
   const browsingAllowed = settings.browsing_enabled;
-  const checkoutAllowed = settings.checkout_enabled;
+  const coupled = coupleCartCheckoutFlags({
+    cart_enabled: settings.cart_enabled,
+    checkout_enabled: settings.checkout_enabled,
+  });
+  const cartAllowed = coupled.cart_enabled;
+  const checkoutAllowed = coupled.checkout_enabled;
   // Soft close: empty messaging means no storefront notice (purchase block still applies).
   // Other statuses keep a status default so closed pages always have a headline.
   const trimmedMessage = settings.maintenance_message?.trim() || "";
@@ -85,6 +91,7 @@ export function resolveEffectiveStoreControl(
   return {
     storeStatus,
     browsingAllowed,
+    cartAllowed,
     checkoutAllowed,
     countdownEnabled: settings.countdown_enabled,
     countdownTarget: pickCountdownTarget(settings),
@@ -120,6 +127,7 @@ export type SchedulePatch = Partial<
     | "scheduled_status"
     | "revert_status"
     | "browsing_enabled"
+    | "cart_enabled"
     | "checkout_enabled"
   >
 >;
@@ -127,14 +135,14 @@ export type SchedulePatch = Partial<
 function recommendedFlagsPatch(status: StoreStatus) {
   switch (status) {
     case "live":
-      return { browsing_enabled: true, checkout_enabled: true };
+      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
     case "presale":
     case "soft_close":
-      return { browsing_enabled: true, checkout_enabled: false };
+      return { browsing_enabled: true, cart_enabled: false, checkout_enabled: false };
     case "private_access":
-      return { browsing_enabled: true, checkout_enabled: true };
+      return { browsing_enabled: true, cart_enabled: true, checkout_enabled: true };
     default:
-      return { browsing_enabled: false, checkout_enabled: false };
+      return { browsing_enabled: false, cart_enabled: false, checkout_enabled: false };
   }
 }
 

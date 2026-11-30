@@ -23,6 +23,7 @@ export function useStoreControl(): EffectiveStoreControl {
     return {
       storeStatus: "live",
       browsingAllowed: true,
+      cartAllowed: true,
       checkoutAllowed: true,
       countdownEnabled: false,
       countdownTarget: null,

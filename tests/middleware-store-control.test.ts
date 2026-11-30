@@ -23,7 +23,7 @@ const EXPECTED_COLUMNS = [
 ];
 
 function fullRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRow {
-  return {
+  const row: StoreSettingsRow = {
     id: 1,
     store_status: "live",
     maintenance_message: null,
@@ -33,6 +33,7 @@ function fullRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRow {
     launch_date: null,
     banner_text: "Legacy banner",
     banner_enabled: true,
+    cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
     countdown_enabled: true,
@@ -54,6 +55,8 @@ function fullRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRow {
     updated_at: "2026-11-01T00:00:00.000Z",
     ...overrides,
   };
+  if (overrides.cart_enabled === undefined) row.cart_enabled = row.checkout_enabled;
+  return row;
 }
 
 const banners: StoreBannerRow[] = [
@@ -220,6 +223,7 @@ describe("decision values match the previous full-row + banners pipeline", () =>
       for (const key of [
         "storeStatus",
         "browsingAllowed",
+        "cartAllowed",
         "checkoutAllowed",
         "maintenanceMessage",
         "closedPageSlug",

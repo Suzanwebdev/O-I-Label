@@ -20,7 +20,7 @@ const SERVICE_KEY = "unit-test-service-role-key";
 const PRIVATE_COLUMNS = ["private_access_password_hash", "private_access_ips"];
 const EXPECTED_PUBLIC_COLUMNS = [
   "id", "store_status", "maintenance_message", "supporting_message", "reopening_date", "presale_date",
-  "launch_date", "banner_text", "banner_enabled", "checkout_enabled", "browsing_enabled", "countdown_enabled",
+  "launch_date", "banner_text", "banner_enabled", "cart_enabled", "checkout_enabled", "browsing_enabled", "countdown_enabled",
   "presale_cta_label", "presale_hero_image_url", "maintenance_hero_image_url", "launch_hero_image_url",
   "instagram_url", "whatsapp_url", "scheduled_activate_at", "scheduled_deactivate_at", "scheduled_status",
   "scheduled_timezone", "revert_status", "show_waitlist_count", "maintenance_use_503", "updated_at",
@@ -34,7 +34,7 @@ function pgTime(offsetMs: number, micros = "123"): string {
 const UPDATED_AT = "2026-11-06T09:00:00.123456+00:00";
 
 function baseRow(overrides: Row = {}): Row {
-  return {
+  const row: Row = {
     id: 1,
     store_status: "live",
     maintenance_message: null,
@@ -44,6 +44,7 @@ function baseRow(overrides: Row = {}): Row {
     launch_date: null,
     banner_text: "Legacy strip",
     banner_enabled: true,
+    cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
     countdown_enabled: false,
@@ -65,6 +66,8 @@ function baseRow(overrides: Row = {}): Row {
     updated_at: UPDATED_AT,
     ...overrides,
   };
+  if (overrides.cart_enabled === undefined) row.cart_enabled = row.checkout_enabled;
+  return row;
 }
 
 function banner(id: string, overrides: Row = {}): Row {

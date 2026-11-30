@@ -13,7 +13,7 @@ import type { StoreSettingsRow } from "../lib/store-control/types.ts";
 const LAUNCH = new Date(Date.now() + 7 * 24 * 3_600_000).toISOString();
 
 function settingsRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRow {
-  return {
+  const row: StoreSettingsRow = {
     id: 1,
     store_status: "live",
     maintenance_message: null,
@@ -23,6 +23,7 @@ function settingsRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRo
     launch_date: null,
     banner_text: null,
     banner_enabled: false,
+    cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
     countdown_enabled: false,
@@ -44,6 +45,8 @@ function settingsRow(overrides: Partial<StoreSettingsRow> = {}): StoreSettingsRo
     updated_at: "2026-11-01T00:00:00.000Z",
     ...overrides,
   };
+  if (overrides.cart_enabled === undefined) row.cart_enabled = row.checkout_enabled;
+  return row;
 }
 
 const presaleWithCountdown: Partial<StoreSettingsRow> = {

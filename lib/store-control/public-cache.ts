@@ -15,7 +15,7 @@ import { getWaitlistCount } from "@/lib/store-control/waitlist";
  * list) excludes private_access_password_hash and private_access_ips.
  */
 export const PUBLIC_STORE_SETTINGS_COLUMNS =
-  "id, store_status, maintenance_message, supporting_message, reopening_date, presale_date, launch_date, banner_text, banner_enabled, checkout_enabled, browsing_enabled, countdown_enabled, presale_cta_label, presale_hero_image_url, maintenance_hero_image_url, launch_hero_image_url, instagram_url, whatsapp_url, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, scheduled_timezone, revert_status, show_waitlist_count, maintenance_use_503, updated_at";
+  "id, store_status, maintenance_message, supporting_message, reopening_date, presale_date, launch_date, banner_text, banner_enabled, cart_enabled, checkout_enabled, browsing_enabled, countdown_enabled, presale_cta_label, presale_hero_image_url, maintenance_hero_image_url, launch_hero_image_url, instagram_url, whatsapp_url, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, scheduled_timezone, revert_status, show_waitlist_count, maintenance_use_503, updated_at";
 
 export const PUBLIC_STORE_BANNER_COLUMNS =
   "id, text, href, enabled, starts_at, ends_at, sort_order, created_at, updated_at";

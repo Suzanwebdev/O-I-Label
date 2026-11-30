@@ -13,11 +13,14 @@ import type {
 import { isStoreStatus } from "@/lib/store-control/resolve";
 import { hashPrivateAccessPassword } from "@/lib/store-control/access";
 import { getStoreControlAnalytics } from "@/lib/store-control/analytics";
-import { recommendedFlagsForStatus } from "@/lib/store-control/constants";
+import {
+  coupleCartCheckoutFlags,
+  recommendedFlagsForStatus,
+} from "@/lib/store-control/constants";
 import { getWaitlistCount } from "@/lib/store-control/waitlist";
 
 const SETTINGS_SELECT =
-  "id, store_status, maintenance_message, supporting_message, reopening_date, presale_date, launch_date, banner_text, banner_enabled, checkout_enabled, browsing_enabled, countdown_enabled, presale_cta_label, presale_hero_image_url, maintenance_hero_image_url, launch_hero_image_url, instagram_url, whatsapp_url, private_access_password_hash, private_access_ips, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, scheduled_timezone, revert_status, show_waitlist_count, maintenance_use_503, updated_at";
+  "id, store_status, maintenance_message, supporting_message, reopening_date, presale_date, launch_date, banner_text, banner_enabled, cart_enabled, checkout_enabled, browsing_enabled, countdown_enabled, presale_cta_label, presale_hero_image_url, maintenance_hero_image_url, launch_hero_image_url, instagram_url, whatsapp_url, private_access_password_hash, private_access_ips, scheduled_activate_at, scheduled_deactivate_at, scheduled_status, scheduled_timezone, revert_status, show_waitlist_count, maintenance_use_503, updated_at";
 
 export function mapSettingsRow(row: Record<string, unknown>): StoreSettingsRow {
   return {
@@ -30,6 +33,8 @@ export function mapSettingsRow(row: Record<string, unknown>): StoreSettingsRow {
     launch_date: (row.launch_date as string | null) ?? null,
     banner_text: (row.banner_text as string | null) ?? null,
     banner_enabled: Boolean(row.banner_enabled),
+    cart_enabled:
+      row.cart_enabled === undefined ? Boolean(row.checkout_enabled) : Boolean(row.cart_enabled),
     checkout_enabled: Boolean(row.checkout_enabled),
     browsing_enabled: Boolean(row.browsing_enabled),
     countdown_enabled: Boolean(row.countdown_enabled),
@@ -150,6 +155,7 @@ function confirmsTransition(row: StoreSettingsRow, written: StoreSettingsRow, go
     sameInstant(row.updated_at, written.updated_at) &&
     row.store_status === written.store_status &&
     row.browsing_enabled === written.browsing_enabled &&
+    row.cart_enabled === written.cart_enabled &&
     row.checkout_enabled === written.checkout_enabled &&
     row.scheduled_status === written.scheduled_status &&
     sameInstant(row.scheduled_activate_at, written.scheduled_activate_at) &&
@@ -230,6 +236,7 @@ export async function persistScheduledIfDue(settings: StoreSettingsRow): Promise
     .update({
       store_status: next.store_status,
       browsing_enabled: next.browsing_enabled,
+      cart_enabled: next.cart_enabled,
       checkout_enabled: next.checkout_enabled,
       scheduled_activate_at: next.scheduled_activate_at,
       scheduled_deactivate_at: next.scheduled_deactivate_at,
@@ -242,6 +249,7 @@ export async function persistScheduledIfDue(settings: StoreSettingsRow): Promise
     .eq("updated_at", settings.updated_at)
     .eq("store_status", settings.store_status)
     .eq("browsing_enabled", settings.browsing_enabled)
+    .eq("cart_enabled", settings.cart_enabled)
     .eq("checkout_enabled", settings.checkout_enabled)
     .eq("revert_status", settings.revert_status);
   update =
@@ -376,6 +384,7 @@ export async function applySuperadminMaintenanceStatus(
     .update({
       store_status: status,
       browsing_enabled: flags.browsing_enabled,
+      cart_enabled: flags.cart_enabled,
       checkout_enabled: flags.checkout_enabled,
       updated_at: new Date().toISOString(),
     })
@@ -452,6 +461,7 @@ function defaultSettings(): StoreSettingsRow {
     launch_date: null,
     banner_text: null,
     banner_enabled: false,
+    cart_enabled: true,
     checkout_enabled: true,
     browsing_enabled: true,
     countdown_enabled: false,
@@ -517,6 +527,7 @@ export type StoreControlPatch = Partial<{
   launch_date: string | null;
   banner_text: string | null;
   banner_enabled: boolean;
+  cart_enabled: boolean;
   checkout_enabled: boolean;
   browsing_enabled: boolean;
   countdown_enabled: boolean;
@@ -604,6 +615,7 @@ export function parseStoreControlPatch(
 
   for (const key of [
     "banner_enabled",
+    "cart_enabled",
     "checkout_enabled",
     "browsing_enabled",
     "countdown_enabled",
@@ -725,7 +737,14 @@ export async function patchStoreSettings(
   if (patch.launch_date !== undefined) update.launch_date = patch.launch_date;
   if (patch.banner_text !== undefined) update.banner_text = patch.banner_text;
   if (patch.banner_enabled !== undefined) update.banner_enabled = patch.banner_enabled;
-  if (patch.checkout_enabled !== undefined) update.checkout_enabled = patch.checkout_enabled;
+  if (patch.cart_enabled !== undefined || patch.checkout_enabled !== undefined) {
+    const coupled = coupleCartCheckoutFlags({
+      cart_enabled: patch.cart_enabled ?? current.cart_enabled,
+      checkout_enabled: patch.checkout_enabled ?? current.checkout_enabled,
+    });
+    update.cart_enabled = coupled.cart_enabled;
+    update.checkout_enabled = coupled.checkout_enabled;
+  }
   if (patch.browsing_enabled !== undefined) update.browsing_enabled = patch.browsing_enabled;
   if (patch.countdown_enabled !== undefined) update.countdown_enabled = patch.countdown_enabled;
   if (patch.presale_cta_label !== undefined) update.presale_cta_label = patch.presale_cta_label.trim();

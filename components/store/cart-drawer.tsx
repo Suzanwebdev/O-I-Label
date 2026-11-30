@@ -172,6 +172,10 @@ export function CartDrawer() {
                   Checkout
                 </Link>
               </Button>
+            ) : control.cartAllowed ? (
+              <p className="text-center text-xs leading-relaxed text-muted-foreground">
+                You can keep building your bag — checkout opens when purchasing is enabled.
+              </p>
             ) : control.softCloseMode ? (
               control.maintenanceMessage.trim() ? (
                 <p className="text-center text-xs leading-relaxed text-muted-foreground">

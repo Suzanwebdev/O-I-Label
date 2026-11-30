@@ -469,7 +469,8 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
                 {(
                   [
                     ["browsing_enabled", "Browsing enabled", "Shop, products, homepage"],
-                    ["checkout_enabled", "Checkout enabled", "Cart & payment APIs"],
+                    ["cart_enabled", "Cart enabled", "Add to cart & shopping bag"],
+                    ["checkout_enabled", "Checkout enabled", "Checkout & payment APIs"],
                     ["countdown_enabled", "Countdown enabled", "Launch / reopen timers"],
                     ["show_waitlist_count", "Show waitlist count", "Social proof on presale pages"],
                     ["maintenance_use_503", "Maintenance HTTP 503", "SEO-safe closure signal"],
@@ -484,8 +485,15 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
                       checked={Boolean(settings[key])}
                       disabled={busy}
                       onCheckedChange={(v) => {
-                        setSettings((s) => ({ ...s, [key]: v }));
-                        void save({ [key]: v });
+                        // Checkout on ⇒ cart on; cart off ⇒ checkout off.
+                        const next =
+                          key === "checkout_enabled" && v
+                            ? { cart_enabled: true, checkout_enabled: true }
+                            : key === "cart_enabled" && !v
+                              ? { cart_enabled: false, checkout_enabled: false }
+                              : { [key]: v };
+                        setSettings((s) => ({ ...s, ...next }));
+                        void save(next);
                       }}
                     />
                   </div>

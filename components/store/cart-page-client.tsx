@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/components/providers/cart-provider";
+import { useStoreControl } from "@/components/store-control/store-control-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Price } from "@/components/store/price";
@@ -12,6 +13,7 @@ import { shouldBypassImageOptimization } from "@/lib/media-quality";
 import { cn } from "@/lib/utils";
 
 export function CartPageClient() {
+  const control = useStoreControl();
   const {
     lines,
     selectedLines,
@@ -148,16 +150,24 @@ export function CartPageClient() {
           </div>
         ) : null}
         <p className="mt-2 text-xs text-muted-foreground">Taxes and shipping are calculated at checkout.</p>
-        <Button asChild className="mt-4 w-full" disabled={selectedLines.length === 0}>
-          <Link
-            href="/checkout"
-            onClick={() => {
-              clearExpressCheckout();
-            }}
-          >
-            Proceed to checkout
-          </Link>
-        </Button>
+        {control.checkoutAllowed ? (
+          <Button asChild className="mt-4 w-full" disabled={selectedLines.length === 0}>
+            <Link
+              href="/checkout"
+              onClick={() => {
+                clearExpressCheckout();
+              }}
+            >
+              Proceed to checkout
+            </Link>
+          </Button>
+        ) : (
+          <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+            {control.cartAllowed
+              ? "You can keep building your bag — checkout opens when purchasing is enabled."
+              : "Checkout opens when purchasing is enabled."}
+          </p>
+        )}
       </aside>
     </div>
   );

@@ -35,6 +35,8 @@ function mapRow(row: Record<string, unknown>): StoreSettingsRow {
     launch_date: (row.launch_date as string | null) ?? null,
     banner_text: (row.banner_text as string | null) ?? null,
     banner_enabled: Boolean(row.banner_enabled),
+    cart_enabled:
+      row.cart_enabled === undefined ? Boolean(row.checkout_enabled) : Boolean(row.cart_enabled),
     checkout_enabled: Boolean(row.checkout_enabled),
     browsing_enabled: Boolean(row.browsing_enabled),
     countdown_enabled: Boolean(row.countdown_enabled),
@@ -77,6 +79,7 @@ export async function getStoreControlEdgeCached(): Promise<{
       launch_date: null,
       banner_text: null,
       banner_enabled: false,
+      cart_enabled: true,
       checkout_enabled: true,
       browsing_enabled: true,
       countdown_enabled: false,
