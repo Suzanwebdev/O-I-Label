@@ -70,10 +70,11 @@ export function PurchaseActions({
   }
 
   if (control.softCloseMode) {
+    const message = control.maintenanceMessage.trim();
+    if (!message) return null;
     return (
       <p className={`text-center text-xs leading-relaxed text-muted-foreground ${className ?? ""}`}>
-        {control.maintenanceMessage ||
-          "Purchasing is temporarily unavailable while we prepare our next edit."}
+        {message}
       </p>
     );
   }

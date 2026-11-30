@@ -62,8 +62,13 @@ export function resolveEffectiveStoreControl(
   const storeStatus = settings.store_status;
   const browsingAllowed = settings.browsing_enabled;
   const checkoutAllowed = settings.checkout_enabled;
+  // Soft close: empty messaging means no storefront notice (purchase block still applies).
+  // Other statuses keep a status default so closed pages always have a headline.
+  const trimmedMessage = settings.maintenance_message?.trim() || "";
   const maintenanceMessage =
-    settings.maintenance_message?.trim() || defaultMessageForStatus(storeStatus);
+    storeStatus === "soft_close"
+      ? trimmedMessage
+      : trimmedMessage || defaultMessageForStatus(storeStatus);
   const closedPageSlug =
     !browsingAllowed && storeStatus !== "live"
       ? closedPageSlugForStatus(storeStatus)

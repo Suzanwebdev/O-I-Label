@@ -22,6 +22,7 @@ import {
   STORE_CAMPAIGN_SUBJECTS,
   STORE_STATUS_VISUAL,
   STORE_STATUS_LABELS,
+  defaultMessageForStatus,
 } from "@/lib/store-control/constants";
 import {
   STORE_STATUSES,
@@ -118,8 +119,20 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
     if (!pendingStatus) return;
     const nextStatus = pendingStatus;
     const confirmedStatus = settings.store_status;
-    setSettings((s) => ({ ...s, store_status: nextStatus }));
-    const saved = await save({ store_status: nextStatus, apply_recommended_flags: true });
+    const softClosePrefill =
+      nextStatus === "soft_close" && !settings.maintenance_message?.trim()
+        ? defaultMessageForStatus("soft_close")
+        : null;
+    setSettings((s) => ({
+      ...s,
+      store_status: nextStatus,
+      ...(softClosePrefill ? { maintenance_message: softClosePrefill } : {}),
+    }));
+    const saved = await save({
+      store_status: nextStatus,
+      apply_recommended_flags: true,
+      ...(softClosePrefill ? { maintenance_message: softClosePrefill } : {}),
+    });
     if (!saved) {
       setSettings((s) => ({ ...s, store_status: confirmedStatus }));
     } else if (nextStatus === "live") {
@@ -593,7 +606,10 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
           <Card className="rounded-[var(--radius-lg)]">
             <CardHeader>
               <CardTitle className="text-base">Customer messaging</CardTitle>
-              <CardDescription>Luxury copy shown on status pages and checkout blocks.</CardDescription>
+              <CardDescription>
+                Luxury copy shown on status pages and soft-close notices. For Soft close, leave the
+                headline blank and save to hide the storefront message (purchasing stays paused).
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -604,6 +620,11 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
                   value={settings.maintenance_message ?? ""}
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, maintenance_message: e.target.value }))
+                  }
+                  placeholder={
+                    settings.store_status === "soft_close"
+                      ? "Optional — leave blank to hide the soft-close notice"
+                      : undefined
                   }
                 />
               </div>

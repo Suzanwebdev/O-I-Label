@@ -172,12 +172,15 @@ export function CartDrawer() {
                   Checkout
                 </Link>
               </Button>
+            ) : control.softCloseMode ? (
+              control.maintenanceMessage.trim() ? (
+                <p className="text-center text-xs leading-relaxed text-muted-foreground">
+                  {control.maintenanceMessage.trim()}
+                </p>
+              ) : null
             ) : (
               <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                {control.softCloseMode
-                  ? control.maintenanceMessage ||
-                    "Checkout is temporarily unavailable while we prepare our next edit."
-                  : "Checkout opens when the collection launches. Join the waitlist on any product page."}
+                Checkout opens when the collection launches. Join the waitlist on any product page.
               </p>
             )}
             <Button variant="outline" asChild className="w-full">
