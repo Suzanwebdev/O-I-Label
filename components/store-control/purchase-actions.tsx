@@ -4,6 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useCart } from "@/components/providers/cart-provider";
 import { useStoreControl } from "@/components/store-control/store-control-provider";
 import { VipWaitlistForm } from "@/components/store-control/vip-waitlist-form";
@@ -25,6 +32,7 @@ export function PurchaseActions({
 }) {
   const control = useStoreControl();
   const { addItem, openCart } = useCart();
+  const [waitlistOpen, setWaitlistOpen] = React.useState(false);
 
   if (control.checkoutAllowed) {
     const rowLayout = layout === "row";
@@ -79,14 +87,42 @@ export function PurchaseActions({
     );
   }
 
+  // Browse-on / checkout-off (visible storefront). Closed pages keep their own inline waitlist.
+  if (!control.browsingAllowed) return null;
+
+  const waitlistLabel = control.presaleCtaLabel?.trim() || "Join waitlist";
+
   return (
     <div className={className}>
-      <VipWaitlistForm
-        source={`presale:${productSlug}`.slice(0, 64)}
-        productSlug={productSlug}
-        ctaLabel={control.presaleCtaLabel}
-        compact
-      />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-10 min-h-10 w-full rounded-[var(--radius-lg)] border-black/25 bg-white text-[11px] font-medium transition-colors hover:bg-muted sm:h-9 sm:min-h-9"
+        onClick={() => setWaitlistOpen(true)}
+      >
+        {waitlistLabel}
+      </Button>
+      <Dialog open={waitlistOpen} onOpenChange={setWaitlistOpen}>
+        <DialogContent className="max-w-md gap-0 p-0 sm:max-w-md">
+          <div className="space-y-4 p-6">
+            <DialogHeader className="space-y-2 text-left">
+              <DialogTitle>{waitlistLabel}</DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed">
+                Leave your details and we&apos;ll be in touch before purchasing opens.
+              </DialogDescription>
+            </DialogHeader>
+            {waitlistOpen ? (
+              <VipWaitlistForm
+                source={`presale:${productSlug}`.slice(0, 64)}
+                productSlug={productSlug}
+                ctaLabel={waitlistLabel}
+                compact
+              />
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

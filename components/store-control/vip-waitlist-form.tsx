@@ -33,6 +33,7 @@ export function VipWaitlistForm({
   className?: string;
   onSuccess?: () => void;
 }) {
+  const fieldId = React.useId();
   const [firstName, setFirstName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [countryIso, setCountryIso] = React.useState(NEWSLETTER_DEFAULT_COUNTRY_ISO);
@@ -96,11 +97,11 @@ export function VipWaitlistForm({
   return (
     <form onSubmit={onSubmit} className={cn("space-y-3 text-left", className)}>
       <div className="space-y-1.5">
-        <Label htmlFor="vip-first-name" className={labelClass}>
+        <Label htmlFor={`${fieldId}-first-name`} className={labelClass}>
           First name
         </Label>
         <Input
-          id="vip-first-name"
+          id={`${fieldId}-first-name`}
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
           placeholder="Your first name"
@@ -109,11 +110,11 @@ export function VipWaitlistForm({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="vip-email" className={labelClass}>
+        <Label htmlFor={`${fieldId}-email`} className={labelClass}>
           Email
         </Label>
         <Input
-          id="vip-email"
+          id={`${fieldId}-email`}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}

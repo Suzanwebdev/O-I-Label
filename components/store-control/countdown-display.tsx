@@ -12,12 +12,18 @@ export function CountdownDisplay({
   className,
   label = "Launching in",
   tone = "default",
+  variant = "cards",
 }: {
   targetIso: string;
   className?: string;
   label?: string;
   /** `onMedia` keeps units legible over a full-bleed photograph. */
   tone?: "default" | "onMedia";
+  /**
+   * `cards` — bordered unit tiles (default; closed storefront / onMedia).
+   * `inline` — compact editorial strip for the partially open presale banner.
+   */
+  variant?: "cards" | "inline";
 }) {
   const target = React.useMemo(() => Date.parse(targetIso), [targetIso]);
   const [now, setNow] = React.useState(() => Date.now());
@@ -43,6 +49,38 @@ export function CountdownDisplay({
   ];
 
   const onMedia = tone === "onMedia";
+
+  if (variant === "inline") {
+    return (
+      <div className={className}>
+        <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          {label}
+        </p>
+        <div className="flex items-start justify-center gap-1.5 sm:gap-2.5">
+          {units.map((u, index) => (
+            <React.Fragment key={u.label}>
+              {index > 0 ? (
+                <span
+                  aria-hidden
+                  className="mt-0.5 select-none font-serif-display text-xl leading-none text-foreground/35 sm:mt-1 sm:text-2xl"
+                >
+                  :
+                </span>
+              ) : null}
+              <div className="min-w-[2.75rem] text-center sm:min-w-[3.25rem]">
+                <p className="font-serif-display text-2xl tabular-nums leading-none tracking-tight text-foreground sm:text-3xl">
+                  {pad(u.value)}
+                </p>
+                <p className="mt-1.5 text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">
+                  {u.label}
+                </p>
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={className}>
