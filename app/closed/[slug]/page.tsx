@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ClosedPageShell } from "@/components/store-control/closed-page-shell";
 import { PresaleLaunchPage } from "@/components/store-control/presale-launch-page";
+import { StorePreviewBanner } from "@/components/store-control/store-preview-banner";
 import { defaultSupportingMessage } from "@/lib/store-control/constants";
 import { getStorefrontStoreControl } from "@/lib/store-control/public-cache";
+import {
+  readStoreStatusPreviewToken,
+  STORE_PREVIEW_COOKIE,
+} from "@/lib/store-control/preview";
 import { closedPageShowsWaitlistCount } from "@/lib/store-control/waitlist-display";
 import { getHomepageCms } from "@/lib/data/homepage-cms";
 
@@ -43,9 +49,15 @@ export default async function ClosedStatusPage({ params }: Props) {
   const { slug } = await params;
   if (!SLUGS.has(slug)) notFound();
 
+  const cookieStore = await cookies();
+  const previewStatus = readStoreStatusPreviewToken(
+    cookieStore.get(STORE_PREVIEW_COOKIE)?.value
+  );
+
   const [control, cms] = await Promise.all([
     getStorefrontStoreControl({
       includeWaitlistCount: (c) => closedPageShowsWaitlistCount(slug, c),
+      previewStatus,
     }),
     getHomepageCms(),
   ]);
@@ -54,24 +66,28 @@ export default async function ClosedStatusPage({ params }: Props) {
     cms.footer.social.find((s) => /instagram/i.test(`${s.label} ${s.href}`))?.href ?? null;
   const instagramUrl = control.instagramUrl ?? instagramFromCms;
   const whatsappUrl = control.whatsappUrl;
+  const previewBanner = previewStatus ? <StorePreviewBanner status={previewStatus} /> : null;
 
   if (slug === "presale") {
     return (
-      <PresaleLaunchPage
-        model={{
-          headline: control.maintenanceMessage || "Preview the collection before launch.",
-          supportingText:
-            control.supportingMessage ?? defaultSupportingMessage("presale"),
-          countdownTarget: control.countdownEnabled ? control.countdownTarget : null,
-          countdownLabel: "Opens in",
-          heroImageUrl: control.presaleHeroImageUrl,
-          instagramUrl,
-          whatsappUrl,
-          presaleCtaLabel: control.presaleCtaLabel,
-          waitlistCount: control.waitlistCount,
-          showWaitlistCount: control.showWaitlistCount,
-        }}
-      />
+      <>
+        {previewBanner}
+        <PresaleLaunchPage
+          model={{
+            headline: control.maintenanceMessage || "Preview the collection before launch.",
+            supportingText:
+              control.supportingMessage ?? defaultSupportingMessage("presale"),
+            countdownTarget: control.countdownEnabled ? control.countdownTarget : null,
+            countdownLabel: "Opens in",
+            heroImageUrl: control.presaleHeroImageUrl,
+            instagramUrl,
+            whatsappUrl,
+            presaleCtaLabel: control.presaleCtaLabel,
+            waitlistCount: control.waitlistCount,
+            showWaitlistCount: control.showWaitlistCount,
+          }}
+        />
+      </>
     );
   }
 
@@ -120,7 +136,9 @@ export default async function ClosedStatusPage({ params }: Props) {
   };
 
   return (
-    <ClosedPageShell
+    <>
+      {previewBanner}
+      <ClosedPageShell
       model={{
         eyebrow: eyebrowMap[slug] ?? "O & I Label",
         headline,
@@ -141,5 +159,6 @@ export default async function ClosedStatusPage({ params }: Props) {
         waitlistSource: waitlistSourceBySlug[slug] ?? slug,
       }}
     />
+    </>
   );
 }

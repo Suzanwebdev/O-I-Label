@@ -83,3 +83,34 @@ export function verifyOrderAccessToken(orderId: string, token: string, maxAgeSec
     return exp > now && exp <= now + maxAgeSec * 1000 + 60_000;
   });
 }
+
+/** HMAC-signed admin store-status preview cookie: `status:exp`. */
+export function createStorePreviewToken(status: string, maxAgeSec: number): string {
+  const secret = signingSecret("STORE_ACCESS_PEPPER", ["SUPABASE_SERVICE_ROLE_KEY"]);
+  const exp = String(Date.now() + maxAgeSec * 1000);
+  const payload = `${status}:${exp}`;
+  const sig = signPayload(secret, payload);
+  const payloadB64 = Buffer.from(payload, "utf8").toString("base64url");
+  return `${payloadB64}.${sig}`;
+}
+
+export function verifyStorePreviewToken(
+  token: string,
+  maxAgeSec: number,
+  isStatus: (value: string) => boolean
+): string | null {
+  const secret = signingSecret("STORE_ACCESS_PEPPER", ["SUPABASE_SERVICE_ROLE_KEY"]);
+  let status: string | null = null;
+
+  const ok = verifySignedToken(secret, token, (raw) => {
+    const [statusRaw, expRaw] = raw.split(":");
+    const exp = Number(expRaw);
+    if (!statusRaw || !isStatus(statusRaw) || !Number.isFinite(exp)) return false;
+    const now = Date.now();
+    if (!(exp > now && exp <= now + maxAgeSec * 1000 + 60_000)) return false;
+    status = statusRaw;
+    return true;
+  });
+
+  return ok ? status : null;
+}

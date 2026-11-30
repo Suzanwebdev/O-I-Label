@@ -6,8 +6,18 @@ import {
 } from "@/lib/cache/public-catalogue";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { applyScheduledTransitions, resolveEffectiveStoreControl } from "@/lib/store-control/resolve";
-import { getEffectiveStoreControl, mapSettingsRow } from "@/lib/store-control/server";
-import type { EffectiveStoreControl, StoreBannerRow, StoreSettingsRow } from "@/lib/store-control/types";
+import { resolveControlWithStatusPreview } from "@/lib/store-control/preview";
+import {
+  getEffectiveStoreControl,
+  getStoreSettingsRow,
+  mapSettingsRow,
+} from "@/lib/store-control/server";
+import type {
+  EffectiveStoreControl,
+  StoreBannerRow,
+  StoreSettingsRow,
+  StoreStatus,
+} from "@/lib/store-control/types";
 import { getWaitlistCount } from "@/lib/store-control/waitlist";
 
 /**
@@ -77,8 +87,13 @@ function toPublicSettings(row: Record<string, unknown>): StoreSettingsRow {
  * Checkout enforcement must keep using `assertCheckoutAllowed`, not this.
  */
 export async function getStorefrontStoreControl(
-  options: { includeWaitlistCount?: (control: EffectiveStoreControl) => boolean } = {}
+  options: {
+    includeWaitlistCount?: (control: EffectiveStoreControl) => boolean;
+    /** Admin-only display overlay — does not change the published store. */
+    previewStatus?: StoreStatus | null;
+  } = {}
 ): Promise<EffectiveStoreControl> {
+  const previewStatus = options.previewStatus ?? null;
   let settings: StoreSettingsRow;
   let banners: StoreBannerRow[];
   let waitlistCount: number;
@@ -86,17 +101,34 @@ export async function getStorefrontStoreControl(
     const bucket = storeControlCacheBucket();
     settings = toPublicSettings(await getCachedPublicSettingsRow(bucket));
     if (applyScheduledTransitions(settings).changed) {
-      return getEffectiveStoreControl(options);
+      const live = await getEffectiveStoreControl(options);
+      if (!previewStatus) return live;
+      const row = (await getStoreSettingsRow()) ?? settings;
+      return resolveControlWithStatusPreview(row, previewStatus, [], {
+        waitlistCount: live.waitlistCount,
+      });
     }
+    const baseForWaitlist = previewStatus
+      ? resolveControlWithStatusPreview(settings, previewStatus)
+      : resolveEffectiveStoreControl(settings);
     const needsWaitlistCount = options.includeWaitlistCount
-      ? options.includeWaitlistCount(resolveEffectiveStoreControl(settings))
+      ? options.includeWaitlistCount(baseForWaitlist)
       : true;
     [banners, waitlistCount] = await Promise.all([
       getCachedBannerRows(settings.updated_at, bucket),
       needsWaitlistCount ? getWaitlistCount() : Promise.resolve(0),
     ]);
   } catch {
-    return getEffectiveStoreControl(options);
+    const live = await getEffectiveStoreControl(options);
+    if (!previewStatus) return live;
+    const row = await getStoreSettingsRow();
+    if (!row) return live;
+    return resolveControlWithStatusPreview(row, previewStatus, [], {
+      waitlistCount: live.waitlistCount,
+    });
+  }
+  if (previewStatus) {
+    return resolveControlWithStatusPreview(settings, previewStatus, banners, { waitlistCount });
   }
   return resolveEffectiveStoreControl(settings, banners, { waitlistCount });
 }

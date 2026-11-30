@@ -434,7 +434,7 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
                         </span>
                       ) : (
                         <span className="absolute right-3 top-3 rounded-full bg-black/5 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-muted-foreground opacity-0 transition group-hover:opacity-100">
-                          Preview
+                          Switch
                         </span>
                       )}
                       <div className="flex items-start gap-3">
@@ -1034,21 +1034,51 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
       <Dialog open={pendingStatus !== null} onOpenChange={(open) => !open && setPendingStatus(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change store status?</DialogTitle>
+            <DialogTitle>
+              {pendingStatus ? STORE_STATUS_LABELS[pendingStatus] : "Store status"}
+            </DialogTitle>
             <DialogDescription>
               {pendingStatus
                 ? pendingStatus === "live"
-                  ? `Switch to Live? Checkout reopens and all announcement banners are turned off immediately.`
-                  : `Switch to ${STORE_STATUS_LABELS[pendingStatus]}? Recommended access flags will be applied immediately.`
+                  ? "Preview shows Live on your browser only. Publish reopens checkout and turns off announcement banners for everyone."
+                  : `Preview ${STORE_STATUS_LABELS[pendingStatus]} on your browser only — customers still see the current live status. Publish applies recommended access flags for everyone.`
                 : ""}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
             <Button variant="outline" onClick={() => setPendingStatus(null)}>
               Cancel
             </Button>
+            <Button
+              variant="outline"
+              disabled={busy || !pendingStatus}
+              onClick={() => {
+                if (!pendingStatus) return;
+                void (async () => {
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const res = await fetch("/api/admin/store-control/preview", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ status: pendingStatus }),
+                    });
+                    const json = (await res.json()) as { href?: string; error?: string };
+                    if (!res.ok) throw new Error(json.error ?? "Could not start preview");
+                    setPendingStatus(null);
+                    if (json.href) window.open(json.href, "_blank", "noopener,noreferrer");
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Could not start preview");
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Preview only"}
+            </Button>
             <Button disabled={busy} onClick={() => void confirmStatusChange()}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm & publish"}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Publish for everyone"}
             </Button>
           </DialogFooter>
         </DialogContent>

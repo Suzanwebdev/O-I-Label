@@ -11,6 +11,12 @@ import {
   isPaymentStatusPoll,
   isStorefrontPath,
 } from "@/lib/store-control/paths";
+import {
+  readStoreStatusPreviewToken,
+  settingsWithStatusPreview,
+  STORE_PREVIEW_COOKIE,
+} from "@/lib/store-control/preview";
+import { resolveEffectiveStoreControl } from "@/lib/store-control/resolve";
 
 function hasPrivateAccessCookie(request: NextRequest): boolean {
   const v = request.cookies.get(STORE_ACCESS_COOKIE)?.value;
@@ -42,23 +48,38 @@ export async function proxy(request: NextRequest) {
     return updateSession(request);
   }
 
-  const { control, settings } = await getStoreControlEdgeCached();
+  const edge = await getStoreControlEdgeCached();
+  const previewStatus = readStoreStatusPreviewToken(
+    request.cookies.get(STORE_PREVIEW_COOKIE)?.value
+  );
+  // Checkout APIs always use the published store — preview is display/routing only.
+  const publishedControl = edge.control;
+  const settings = previewStatus
+    ? settingsWithStatusPreview(edge.settings, previewStatus)
+    : edge.settings;
+  const control = previewStatus
+    ? resolveEffectiveStoreControl(settings, [])
+    : edge.control;
 
   if (
     isCheckoutApiPath(pathname) &&
-    !control.checkoutAllowed &&
+    !publishedControl.checkoutAllowed &&
     !isPaymentStatusPoll(pathname, request.method)
   ) {
     return NextResponse.json(
-      { error: control.maintenanceMessage, code: "store_checkout_disabled" },
+      { error: publishedControl.maintenanceMessage, code: "store_checkout_disabled" },
       { status: 503, headers: { "Retry-After": "3600" } }
     );
   }
 
   const clientIp = trustedClientIp(request);
-  const ipWhitelisted = ipAllowed(clientIp, settings.private_access_ips);
+  const ipWhitelisted = ipAllowed(clientIp, edge.settings.private_access_ips);
+  // Admin status preview of private access bypasses the gate (cookie is admin-issued).
   const privateOk =
-    !control.requiresPrivateAccess || hasPrivateAccessCookie(request) || ipWhitelisted;
+    !control.requiresPrivateAccess ||
+    hasPrivateAccessCookie(request) ||
+    ipWhitelisted ||
+    previewStatus === "private_access";
 
   if (control.requiresPrivateAccess && isStorefrontPath(pathname) && !privateOk) {
     const url = request.nextUrl.clone();
