@@ -27,7 +27,7 @@ export function WaitlistStripCta({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex items-center justify-center rounded-md bg-black px-3.5 py-1.5",
+          "inline-flex items-center justify-center rounded-[3px] bg-black px-4 py-2",
           "text-[10px] font-medium uppercase tracking-[0.14em] text-white",
           "transition-colors hover:bg-black/90",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#faf8f5]"
