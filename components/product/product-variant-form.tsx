@@ -255,7 +255,7 @@ export function ProductVariantForm({ product }: { product: StorefrontProduct }) 
           </div>
         </div>
 
-        {control.checkoutAllowed || (control.cartAllowed && !control.waitlistAllowed) ? (
+        {control.checkoutAllowed || control.cartAllowed ? (
           <>
             <Button
               type="button"

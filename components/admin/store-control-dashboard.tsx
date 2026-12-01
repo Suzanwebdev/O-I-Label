@@ -474,7 +474,7 @@ export function StoreControlDashboard({ initial }: { initial: Snapshot }) {
                     [
                       "waitlist_enabled",
                       "Join waitlist enabled",
-                      "Product-card waitlist when browsing is on",
+                      "Presale strip CTA when browsing is on",
                     ],
                     ["countdown_enabled", "Countdown enabled", "Launch / reopen timers"],
                     ["show_waitlist_count", "Show waitlist count", "Social proof on presale pages"],
