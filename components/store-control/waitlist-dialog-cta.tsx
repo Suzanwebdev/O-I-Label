@@ -27,13 +27,13 @@ export function WaitlistStripCta({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "group inline-flex items-center gap-2 pt-0.5 text-[10px] font-medium uppercase tracking-[0.2em] text-foreground/80",
-          "transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:ring-offset-2 focus-visible:ring-offset-[#faf8f5]"
+          "inline-flex items-center justify-center rounded-md bg-black px-3.5 py-1.5",
+          "text-[10px] font-medium uppercase tracking-[0.14em] text-white",
+          "transition-colors hover:bg-black/90",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#faf8f5]"
         )}
       >
-        <span className="border-b border-foreground/25 pb-0.5 transition-[border-color] group-hover:border-foreground/60">
-          {label}
-        </span>
+        {label}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md gap-0 p-0 sm:max-w-md">
