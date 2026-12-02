@@ -8,9 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { VERSIONED_PUBLIC_IMAGE_CACHE_CONTROL } from "@/lib/media/image-cache";
 import { optimizeProductImageForUpload } from "@/lib/media/optimize-product-image";
 import { decideUncommittedImageRemove } from "@/lib/media/uncommitted-product-image";
+import { reorderUrls } from "@/lib/media/reorder-product-images";
 
 const BUCKET = "product-images";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? null;
+const LONG_PRESS_MS = 320;
 
 export function ProductImageUploadSection({
   urls,
@@ -26,8 +28,49 @@ export function ProductImageUploadSection({
   const [removingIndex, setRemovingIndex] = React.useState<number | null>(null);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [uploadNote, setUploadNote] = React.useState<string | null>(null);
+  const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
+  const [dropIndex, setDropIndex] = React.useState<number | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const listRef = React.useRef<HTMLUListElement>(null);
   const uncommittedUrls = React.useRef(new Set<string>());
+  const longPressTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerDragActive = React.useRef(false);
+  const dragFromIndex = React.useRef<number | null>(null);
+
+  function clearLongPressTimer() {
+    if (longPressTimer.current != null) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }
+
+  function endDrag(commit: boolean) {
+    clearLongPressTimer();
+    const from = dragFromIndex.current;
+    const to = dropIndex;
+    pointerDragActive.current = false;
+    dragFromIndex.current = null;
+    setDraggingIndex(null);
+    setDropIndex(null);
+    if (commit && from != null && to != null && from !== to) {
+      onUrlsChange(reorderUrls(urls, from, to));
+    }
+  }
+
+  function indexFromPoint(clientX: number, clientY: number): number | null {
+    const el = document.elementFromPoint(clientX, clientY);
+    if (!el || !listRef.current?.contains(el)) return null;
+    const item = el.closest("[data-image-index]");
+    if (!item || !listRef.current.contains(item)) return null;
+    const raw = item.getAttribute("data-image-index");
+    if (raw == null) return null;
+    const idx = Number(raw);
+    return Number.isInteger(idx) ? idx : null;
+  }
+
+  React.useEffect(() => {
+    return () => clearLongPressTimer();
+  }, []);
 
   async function onFiles(files: FileList | null) {
     if (!files?.length || disabled) return;
@@ -128,12 +171,15 @@ export function ProductImageUploadSection({
     }
   }
 
+  const reorderLocked = disabled || uploading || removingIndex != null;
+
   return (
     <div className="space-y-4 rounded-[var(--radius-lg)] border border-border bg-muted/30 p-4">
       <div>
         <Label className="text-base font-semibold">Product images</Label>
         <p className="mt-1 text-sm text-muted-foreground">
           Upload photos from your device (saved to Supabase), or paste image URLs — one per line.
+          Long-press and drag an image to change its position. The first image is the main shop photo.
         </p>
       </div>
 
@@ -157,26 +203,103 @@ export function ProductImageUploadSection({
       {uploadNote ? <p className="text-sm text-muted-foreground">{uploadNote}</p> : null}
 
       {urls.length > 0 ? (
-        <ul className="flex flex-wrap gap-3">
-          {urls.map((url, i) => (
-            <li key={`${url}-${i}`} className="w-24 space-y-1">
-              <div className="aspect-[3/4] overflow-hidden rounded-md border border-border bg-background">
-                {/* Admin-only previews; URLs may be any host (paste + Supabase). */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-full w-full object-cover" />
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7 w-full px-1 text-xs"
-                disabled={disabled || removingIndex != null}
-                onClick={() => void removeAt(i)}
+        <ul ref={listRef} className="flex flex-wrap gap-3">
+          {urls.map((url, i) => {
+            const isDragging = draggingIndex === i;
+            const isDropTarget = dropIndex === i && draggingIndex != null && draggingIndex !== i;
+            return (
+              <li
+                key={`${url}-${i}`}
+                data-image-index={i}
+                className={[
+                  "w-24 space-y-1 touch-none select-none",
+                  isDragging ? "opacity-50" : "",
+                  isDropTarget ? "ring-2 ring-black ring-offset-2 rounded-md" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                draggable={!reorderLocked}
+                onDragStart={(e) => {
+                  if (reorderLocked) {
+                    e.preventDefault();
+                    return;
+                  }
+                  dragFromIndex.current = i;
+                  setDraggingIndex(i);
+                  setDropIndex(i);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(i));
+                }}
+                onDragOver={(e) => {
+                  if (draggingIndex == null) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropIndex !== i) setDropIndex(i);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (reorderLocked) return;
+                  const from = dragFromIndex.current ?? draggingIndex;
+                  if (from == null) return;
+                  onUrlsChange(reorderUrls(urls, from, i));
+                  endDrag(false);
+                }}
+                onDragEnd={() => endDrag(false)}
+                onPointerDown={(e) => {
+                  if (reorderLocked || e.button !== 0) return;
+                  // Let the Remove button work normally.
+                  if ((e.target as HTMLElement).closest("button")) return;
+                  clearLongPressTimer();
+                  const startIndex = i;
+                  longPressTimer.current = setTimeout(() => {
+                    pointerDragActive.current = true;
+                    dragFromIndex.current = startIndex;
+                    setDraggingIndex(startIndex);
+                    setDropIndex(startIndex);
+                    try {
+                      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                    } catch {
+                      /* ignore */
+                    }
+                  }, LONG_PRESS_MS);
+                }}
+                onPointerMove={(e) => {
+                  if (!pointerDragActive.current) return;
+                  const next = indexFromPoint(e.clientX, e.clientY);
+                  if (next != null && next !== dropIndex) setDropIndex(next);
+                }}
+                onPointerUp={() => {
+                  if (pointerDragActive.current) endDrag(true);
+                  else clearLongPressTimer();
+                }}
+                onPointerCancel={() => {
+                  if (pointerDragActive.current) endDrag(false);
+                  else clearLongPressTimer();
+                }}
               >
-                {removingIndex === i ? "Removing…" : "Remove"}
-              </Button>
-            </li>
-          ))}
+                <div className="aspect-[3/4] cursor-grab overflow-hidden rounded-md border border-border bg-background active:cursor-grabbing">
+                  {/* Admin-only previews; URLs may be any host (paste + Supabase). */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="pointer-events-none h-full w-full object-cover" draggable={false} />
+                </div>
+                {i === 0 ? (
+                  <p className="text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Main
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 w-full px-1 text-xs"
+                  disabled={disabled || removingIndex != null}
+                  onClick={() => void removeAt(i)}
+                >
+                  {removingIndex === i ? "Removing…" : "Remove"}
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">No images yet — shoppers will see a placeholder until you add some.</p>
