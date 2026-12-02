@@ -87,6 +87,44 @@ type MessageResultRow = {
 
 const MESSAGE_FAILURE_PREVIEW_LIMIT = 20;
 
+/** Africa/Accra is UTC year-round — datetime-local values are treated as Accra wall time. */
+function isoToAccraDatetimeLocal(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 16);
+}
+
+function accraDatetimeLocalToIso(local: string): string {
+  const trimmed = local.trim();
+  if (!trimmed) return "";
+  const d = new Date(`${trimmed}:00+00:00`);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString();
+}
+
+function formatAccraSchedule(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toISOString().slice(0, 16).replace("T", " ")} Accra`;
+}
+
+type ScheduledMessageRow = {
+  id: string;
+  channel: MessageChannel;
+  subject: string;
+  message: string;
+  recipients: Array<{
+    id: string;
+    email: string | null;
+    full_name: string | null;
+    phone: string | null;
+  }>;
+  respect_promo_opt_out: boolean;
+  scheduled_for: string;
+  status: string;
+  result_summary: string | null;
+};
+
 function formatMessageFailureLines(results: MessageResultRow[]): string[] {
   const lines: string[] = [];
   for (const row of results) {
@@ -158,6 +196,11 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
   const [messageBody, setMessageBody] = React.useState("");
   const [respectOptOut, setRespectOptOut] = React.useState(true);
   const [messageBusy, setMessageBusy] = React.useState(false);
+  const [deliveryMode, setDeliveryMode] = React.useState<"now" | "schedule">("now");
+  const [scheduledForLocal, setScheduledForLocal] = React.useState("");
+  const [editingScheduleId, setEditingScheduleId] = React.useState<string | null>(null);
+  const [schedules, setSchedules] = React.useState<ScheduledMessageRow[]>([]);
+  const [schedulesBusy, setSchedulesBusy] = React.useState(false);
 
   /** Longest SMS among selected recipients (includes Hi [Name], when available). */
   const smsBrandedLength = React.useMemo(() => {
@@ -218,6 +261,30 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
     });
   }
 
+  const loadSchedules = React.useCallback(async () => {
+    setSchedulesBusy(true);
+    try {
+      const res = await fetch("/api/admin/customers/message/schedules");
+      const json = (await res.json()) as {
+        error?: string;
+        schedules?: ScheduledMessageRow[];
+      };
+      if (!res.ok) {
+        setError(json.error ?? "Could not load scheduled messages");
+        return;
+      }
+      setSchedules(json.schedules ?? []);
+    } catch {
+      setError("Network error while loading scheduled messages");
+    } finally {
+      setSchedulesBusy(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadSchedules();
+  }, [loadSchedules]);
+
   function openMessageComposer(rows: AdminCustomerRow[]) {
     setError(null);
     setNotice(null);
@@ -227,6 +294,40 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
     setMessageSubject(MESSAGE_TEMPLATES[0].subject);
     setMessageBody(MESSAGE_TEMPLATES[0].body);
     setRespectOptOut(true);
+    setDeliveryMode("now");
+    setScheduledForLocal("");
+    setEditingScheduleId(null);
+    setMessageOpen(true);
+  }
+
+  function openScheduleEditor(row: ScheduledMessageRow) {
+    setError(null);
+    setNotice(null);
+    setNoticeFailures([]);
+    setEditingScheduleId(row.id);
+    setDeliveryMode("schedule");
+    setScheduledForLocal(isoToAccraDatetimeLocal(row.scheduled_for));
+    setMessageChannel(row.channel);
+    setMessageSubject(row.subject);
+    setMessageBody(row.message);
+    setRespectOptOut(row.respect_promo_opt_out);
+    setMessageRecipients(
+      row.recipients.map(
+        (r): AdminCustomerRow => ({
+          id: r.id,
+          customerId: r.id.startsWith("e:") || r.id.startsWith("p:") ? null : r.id,
+          email: r.email ?? "",
+          full_name: r.full_name,
+          phone: r.phone,
+          tags: [],
+          sources: [],
+          orders_count: 0,
+          total_spend_ghs: 0,
+          last_order_at: null,
+          created_at: row.scheduled_for,
+        })
+      )
+    );
     setMessageOpen(true);
   }
 
@@ -290,15 +391,15 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
     }
   }
 
-  async function sendMessage() {
-    if (!messageRecipients.length) return;
+  function validateComposer(): boolean {
+    if (!messageRecipients.length) return false;
     if (!messageBody.trim()) {
       setError("Message is required.");
-      return;
+      return false;
     }
     if ((messageChannel === "email" || messageChannel === "both") && !messageSubject.trim()) {
       setError("Subject is required for email.");
-      return;
+      return false;
     }
     if (
       (messageChannel === "sms" || messageChannel === "both") &&
@@ -307,8 +408,13 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
       setError(
         `SMS is too long after greeting (${smsBrandedLength}/${MOOLRE_SMS_CHAR_LIMIT}). Shorten the message so it fits including "Hi [Name],".`
       );
-      return;
+      return false;
     }
+    return true;
+  }
+
+  async function sendMessage() {
+    if (!validateComposer()) return;
     if (messageRecipients.length > 1) {
       const ok = window.confirm(
         `Send this ${messageChannel} message to ${messageRecipients.length} contacts?`
@@ -358,6 +464,94 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
       setError("Network error while sending message");
     } finally {
       setMessageBusy(false);
+    }
+  }
+
+  async function saveSchedule() {
+    if (!validateComposer()) return;
+    const scheduledFor = accraDatetimeLocalToIso(scheduledForLocal);
+    if (!scheduledFor) {
+      setError("Choose a valid schedule date and time (Africa/Accra).");
+      return;
+    }
+    if (messageRecipients.length > 1 && !editingScheduleId) {
+      const ok = window.confirm(
+        `Schedule this ${messageChannel} message for ${messageRecipients.length} contacts?`
+      );
+      if (!ok) return;
+    }
+
+    setMessageBusy(true);
+    setError(null);
+    setNotice(null);
+    setNoticeFailures([]);
+    try {
+      const payload = {
+        recipients: messageRecipients.map((r) => ({
+          id: r.id,
+          email: r.email,
+          phone: r.phone,
+          fullName: r.full_name,
+        })),
+        channel: messageChannel,
+        subject: messageSubject,
+        message: messageBody,
+        scheduledFor,
+        confirm: messageRecipients.length > 1,
+        respectPromoOptOut: respectOptOut,
+      };
+      const res = await fetch(
+        editingScheduleId
+          ? `/api/admin/customers/message/schedules/${encodeURIComponent(editingScheduleId)}`
+          : "/api/admin/customers/message/schedules",
+        {
+          method: editingScheduleId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error ?? "Could not save schedule");
+        return;
+      }
+      setNotice(
+        editingScheduleId
+          ? "Scheduled message updated."
+          : `Message scheduled for ${formatAccraSchedule(scheduledFor)}.`
+      );
+      setMessageOpen(false);
+      setEditingScheduleId(null);
+      if (messageRecipients.length > 1) setSelected({});
+      await loadSchedules();
+    } catch {
+      setError("Network error while saving schedule");
+    } finally {
+      setMessageBusy(false);
+    }
+  }
+
+  async function removeSchedule(id: string) {
+    const ok = window.confirm("Delete this scheduled message? This cannot be undone.");
+    if (!ok) return;
+    setSchedulesBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/customers/message/schedules/${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error ?? "Could not delete schedule");
+        return;
+      }
+      setNotice("Scheduled message deleted.");
+      await loadSchedules();
+    } catch {
+      setError("Network error while deleting schedule");
+    } finally {
+      setSchedulesBusy(false);
     }
   }
 
@@ -414,6 +608,68 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
           </Button>
         </div>
       ) : null}
+
+      <div className="rounded-lg border bg-muted/20 px-3 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-medium">Scheduled messages</p>
+            <p className="text-xs text-muted-foreground">
+              Upcoming email/SMS deliveries (Africa/Accra). Edit or delete before the send time.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={schedulesBusy}
+            onClick={() => void loadSchedules()}
+          >
+            {schedulesBusy ? "Refreshing…" : "Refresh"}
+          </Button>
+        </div>
+        {schedules.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">No upcoming scheduled messages.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {schedules.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-md border bg-background px-3 py-2"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-medium">
+                    {row.channel.toUpperCase()} · {row.recipients.length} contact
+                    {row.recipients.length === 1 ? "" : "s"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatAccraSchedule(row.scheduled_for)}
+                    {row.subject ? ` · ${row.subject}` : ""}
+                  </p>
+                  <p className="line-clamp-2 text-xs text-muted-foreground">{row.message}</p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openScheduleEditor(row)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void removeSchedule(row.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {notice ? (
@@ -636,16 +892,25 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
         </SheetContent>
       </Sheet>
 
-      <Dialog open={messageOpen} onOpenChange={setMessageOpen}>
+      <Dialog
+        open={messageOpen}
+        onOpenChange={(open) => {
+          setMessageOpen(open);
+          if (!open) setEditingScheduleId(null);
+        }}
+      >
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {messageRecipients.length === 1
-                ? "Message contact"
-                : `Message ${messageRecipients.length} contacts`}
+              {editingScheduleId
+                ? "Edit scheduled message"
+                : messageRecipients.length === 1
+                  ? "Message contact"
+                  : `Message ${messageRecipients.length} contacts`}
             </DialogTitle>
             <DialogDescription>
-              Send a promotional email and/or SMS. Newsletter opt-outs are skipped by default.
+              Send now or schedule for later (Africa/Accra). Newsletter opt-outs are skipped by
+              default.
             </DialogDescription>
           </DialogHeader>
 
@@ -666,6 +931,33 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
                 </Button>
               ))}
             </div>
+
+            {!editingScheduleId ? (
+              <div className="space-y-1">
+                <Label htmlFor="msg-delivery">Delivery</Label>
+                <select
+                  id="msg-delivery"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={deliveryMode}
+                  onChange={(e) => setDeliveryMode(e.target.value as "now" | "schedule")}
+                >
+                  <option value="now">Send now</option>
+                  <option value="schedule">Schedule for later</option>
+                </select>
+              </div>
+            ) : null}
+
+            {deliveryMode === "schedule" || editingScheduleId ? (
+              <div className="space-y-1">
+                <Label htmlFor="msg-schedule-for">Send at (Africa/Accra)</Label>
+                <Input
+                  id="msg-schedule-for"
+                  type="datetime-local"
+                  value={scheduledForLocal}
+                  onChange={(e) => setScheduledForLocal(e.target.value)}
+                />
+              </div>
+            ) : null}
 
             <div className="space-y-1">
               <Label htmlFor="msg-channel">Channel</Label>
@@ -741,13 +1033,27 @@ export function AdminCustomersTable({ customers }: { customers: AdminCustomerRow
             <Button type="button" variant="outline" onClick={() => setMessageOpen(false)} disabled={messageBusy}>
               Cancel
             </Button>
-            <Button
-              type="button"
-              onClick={() => void sendMessage()}
-              disabled={messageBusy || smsOverLimit}
-            >
-              {messageBusy ? "Sending…" : "Send"}
-            </Button>
+            {editingScheduleId || deliveryMode === "schedule" ? (
+              <Button
+                type="button"
+                onClick={() => void saveSchedule()}
+                disabled={messageBusy || smsOverLimit}
+              >
+                {messageBusy
+                  ? "Saving…"
+                  : editingScheduleId
+                    ? "Update schedule"
+                    : "Schedule"}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => void sendMessage()}
+                disabled={messageBusy || smsOverLimit}
+              >
+                {messageBusy ? "Sending…" : "Send"}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
