@@ -24,6 +24,7 @@ import {
   buildMetaInitiateCheckoutEvent,
   initiateCheckoutStorageKey,
 } from "@/lib/analytics/meta-events";
+import { trackFirstPartyBeginCheckout } from "@/lib/analytics/first-party/client/track";
 
 type AppliedPromo = {
   code: string;
@@ -76,6 +77,8 @@ export function CheckoutWizard() {
     if (shouldFireDedupedEvent(sessionStorage, metaKey)) {
       trackMetaInitiateCheckout(buildMetaInitiateCheckoutEvent(selectedLines, subtotalGhs));
     }
+
+    trackFirstPartyBeginCheckout(selectedLines, subtotalGhs, signature);
   }, [selectedLines, subtotalGhs]);
 
   const shippingGhs = 0;
@@ -156,8 +159,9 @@ export function CheckoutWizard() {
     const next: FieldErrors = {};
     if (!firstName.trim()) next.firstName = "Enter your first name";
     if (!lastName.trim()) next.lastName = "Enter your last name";
-    if (!email.trim()) next.email = "Enter your email";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email";
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      next.email = "Enter a valid email";
+    }
     if (!phone.trim()) next.phone = "Enter your phone number";
     if (!address.trim()) next.address = "Enter your delivery address";
     if (!city.trim()) next.city = "Enter your city";
@@ -272,7 +276,7 @@ export function CheckoutWizard() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email (optional)</Label>
               <Input
                 id="email"
                 type="email"
@@ -283,7 +287,6 @@ export function CheckoutWizard() {
                   setFieldErrors((prev) => ({ ...prev, email: undefined }));
                 }}
                 autoComplete="email"
-                required
               />
               {fieldErrors.email ? <p className="text-xs text-destructive">{fieldErrors.email}</p> : null}
             </div>

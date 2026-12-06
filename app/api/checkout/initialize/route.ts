@@ -78,8 +78,8 @@ export async function POST(request: Request) {
   const region = typeof b.region === "string" ? b.region.trim() : "";
   const rawLines = Array.isArray(b.lines) ? (b.lines as CheckoutLineInput[]) : [];
 
-  if (!email || !email.includes("@")) {
-    return NextResponse.json({ error: "Valid email is required" }, { status: 400 });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: "Enter a valid email or leave it blank" }, { status: 400 });
   }
   if (!phone) {
     return NextResponse.json({ error: "Phone is required" }, { status: 400 });
